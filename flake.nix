@@ -50,6 +50,10 @@
           inherit pkgs;
           inherit (inputs) nix-tf-schema;
         };
+        pangolin = import ./services/pangolin/lib.nix {
+          inherit pkgs;
+          inherit (inputs) nix-tf-schema;
+        };
         postgresql = import ./services/postgresql/lib.nix {
           inherit pkgs;
           inherit (inputs) nix-tf-schema;
@@ -138,6 +142,15 @@
             };
             tfConfig = libs.lldap.lldapTfConfig;
             fixtures = import ./services/lldap/fixtures.nix;
+          };
+
+          pangolin-rendered-fixtures = renderFixtures {
+            name = "pangolin";
+            options = libs.pangolin.resourceOptions // {
+              baseUrl = urlOption "http://127.0.0.1:3003";
+            };
+            tfConfig = libs.pangolin.pangolinTfConfig;
+            fixtures = import ./services/pangolin/fixtures.nix;
           };
 
           postgresql-rendered-fixtures = renderFixtures {
@@ -233,6 +246,7 @@
       nixosModules.forgejo = withSchemaLib ./services/forgejo/module.nix;
       nixosModules.keycloak = withSchemaLib ./services/keycloak/module.nix;
       nixosModules.lldap = withSchemaLib ./services/lldap/module.nix;
+      nixosModules.pangolin = withSchemaLib ./services/pangolin/module.nix;
       nixosModules.postgresql = withSchemaLib ./services/postgresql/module.nix;
 
       nixosConfigurations = lib.mapAttrs' (
@@ -281,6 +295,10 @@
           inherit (inputs) self;
         })
         // (import ./services/lldap/checks.nix {
+          inherit pkgs;
+          inherit (inputs) self;
+        })
+        // (import ./services/pangolin/checks.nix {
           inherit pkgs;
           inherit (inputs) self;
         })
