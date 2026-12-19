@@ -64,7 +64,16 @@ let
     inherit provider runtimePrefix;
     source = providerSource;
     resources = {
-      user.nameAttr = "username";
+      user = {
+        nameAttr = "username";
+        # Write-only twins of `password`: they take an ephemeral value, which a
+        # rendered `.tf.json` cannot carry. `passwordFile` covers the same
+        # ground through `LoadCredential=`.
+        omit = [
+          "password_wo"
+          "password_wo_version"
+        ];
+      };
       group = {
         nameAttr = "display_name";
         description = "lldap groups. The built-in groups (`lldap_admin` and others) are not in this collection: lldap makes them.";

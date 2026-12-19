@@ -133,6 +133,22 @@ in
           machine.succeed("systemctl restart declarative-keycloak.service")
           assert_noop_apply(machine, "declarative-keycloak.service")
 
+      with subtest("bootstrap repairs a client without the kc-admin-api scope"):
+          # what an upgrade from Keycloak < 26.8.2 leaves behind.
+          client = admin_get(machine, "master/clients?clientId=declarative-keycloak")[0]["id"]
+          scopes = f"master/clients/{client}/default-client-scopes"
+          scope = next(
+              s["id"] for s in admin_get(machine, scopes) if s["name"] == "kc-admin-api"
+          )
+          machine.succeed(
+              f"curl --fail -s -X DELETE -H 'Authorization: Bearer {admin_token(machine)}' "
+              f"http://localhost:8080/admin/realms/{scopes}/{scope}"
+          )
+          assert "kc-admin-api" not in [s["name"] for s in admin_get(machine, scopes)]
+          machine.succeed("systemctl restart declarative-keycloak-bootstrap.service")
+          machine.succeed("systemctl restart declarative-keycloak.service")
+          assert_noop_apply(machine, "declarative-keycloak.service")
+
       with subtest("new realm is applied on config switch"):
           machine.succeed(
               "/run/current-system/specialisation/addRealm/bin/switch-to-configuration test"

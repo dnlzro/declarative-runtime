@@ -27,6 +27,10 @@ let
 
   # most non-realm resources reference their realm by numeric id, which
   # the user can't know up front -- resolve it by managed key instead.
+  #
+  # `required`: the schema marks the realm optional only because
+  # `realm_internal_id` can stand in for it, which is not modelled (see
+  # `omitEverywhere`).
   realmRef = {
     targets = [
       {
@@ -35,6 +39,7 @@ let
       }
     ];
     managedOnly = true;
+    required = true;
   };
 
   # authorization resources, scopes, permissions and policies live on an
@@ -106,6 +111,26 @@ let
       {
         type = "realm";
         field = "realm";
+      }
+    ];
+    managedOnly = true;
+    required = true; # as for `realmRef`
+  };
+
+  # Write-only twins of `client_secret`: they take an ephemeral value, which a
+  # rendered `.tf.json` cannot carry. `client_secretFile` covers the same
+  # ground through `LoadCredential=`.
+  writeOnlyClientSecret = [
+    "client_secret_wo"
+    "client_secret_wo_version"
+  ];
+
+  # an organization's id is assigned by Keycloak.
+  organizationRef = {
+    targets = [
+      {
+        type = "organization";
+        field = "id";
       }
     ];
     managedOnly = true;
@@ -209,12 +234,22 @@ let
     source = providerSource;
     # every sdk/v2 resource carries a synthetic `id`; it is the resource's own
     # identity, computed on apply, and nothing a configuration declares.
-    omitEverywhere = [ "id" ];
+    # `realm_internal_id` is a second way to name the realm, which the realm
+    # reference already does.
+    omitEverywhere = [
+      "id"
+      "realm_internal_id"
+    ];
     resources = {
       realm = {
         nameAttr = "realm";
         # Computed identity attribute; nothing to declare.
-        omit = [ "internal_id" ];
+        # The `password_wo` pair is write-only; `passwordFile` covers it.
+        omit = [
+          "internal_id"
+          "smtp_server.auth.password_wo"
+          "smtp_server.auth.password_wo_version"
+        ];
       };
       role = {
         refs = {
@@ -260,15 +295,7 @@ let
             ];
             managedOnly = true;
           };
-          organization_id = {
-            targets = [
-              {
-                type = "organization";
-                field = "id";
-              }
-            ];
-            managedOnly = true;
-          };
+          organization_id = organizationRef;
         };
       };
       default_groups = {
@@ -289,6 +316,7 @@ let
       group_memberships = {
         refs = {
           realm_id = realmRef;
+          organization_id = organizationRef;
           group_id = {
             targets = [
               {
@@ -315,6 +343,7 @@ let
       group_roles = {
         refs = {
           realm_id = realmRef;
+          organization_id = organizationRef;
           group_id = {
             targets = [
               {
@@ -395,13 +424,7 @@ let
       openid_client = {
         nameAttr = "client_id";
         refs.realm_id = realmRef;
-        # Write-only twins of `client_secret`: they take an ephemeral value,
-        # which a rendered `.tf.json` cannot carry. `client_secretFile` covers
-        # the same ground through `LoadCredential=`.
-        omit = [
-          "client_secret_wo"
-          "client_secret_wo_version"
-        ];
+        omit = writeOnlyClientSecret;
       };
       openid_client_default_scopes = {
         refs = {
@@ -650,13 +673,7 @@ let
       oidc_identity_provider = {
         nameAttr = "alias";
         refs.realm = realmAliasRef;
-        # Write-only twins of `client_secret`: they take an ephemeral value,
-        # which a rendered `.tf.json` cannot carry. `client_secretFile` covers
-        # the same ground through `LoadCredential=`.
-        omit = [
-          "client_secret_wo"
-          "client_secret_wo_version"
-        ];
+        omit = writeOnlyClientSecret;
       };
       saml_identity_provider = {
         nameAttr = "alias";
@@ -665,18 +682,22 @@ let
       oidc_google_identity_provider = {
         nameAttr = "alias";
         refs.realm = realmAliasRef;
+        omit = writeOnlyClientSecret;
       };
       oidc_facebook_identity_provider = {
         nameAttr = "alias";
         refs.realm = realmAliasRef;
+        omit = writeOnlyClientSecret;
       };
       oidc_github_identity_provider = {
         nameAttr = "alias";
         refs.realm = realmAliasRef;
+        omit = writeOnlyClientSecret;
       };
       oidc_microsoft_identity_provider = {
         nameAttr = "alias";
         refs.realm = realmAliasRef;
+        omit = writeOnlyClientSecret;
       };
       kubernetes_identity_provider = {
         nameAttr = "alias";
@@ -685,6 +706,7 @@ let
       oidc_openshift_v4_identity_provider = {
         nameAttr = "alias";
         refs.realm = realmAliasRef;
+        omit = writeOnlyClientSecret;
       };
       spiffe_identity_provider = {
         nameAttr = "alias";
@@ -776,6 +798,25 @@ let
             managedOnly = false;
           };
         };
+      };
+      authentication_execution_requirement = {
+        refs = {
+          realm_id = realmRef;
+          parent_flow_alias = {
+            targets = [
+              {
+                type = "authentication_flow";
+                field = "alias";
+              }
+              {
+                type = "authentication_subflow";
+                field = "alias";
+              }
+            ];
+            managedOnly = false;
+          };
+        };
+        description = "The requirement of an execution or subflow that already exists, for the built-in flows. Set exactly one of `authenticator` and `subflow_alias`. Do not use it for one that `authentication_execution` or `authentication_subflow` manages.";
       };
       authentication_execution_config = {
         nameAttr = "alias";
@@ -977,6 +1018,15 @@ let
       realm_keystore_rsa_enc_generated = {
         refs.realm_id = realmRef;
       };
+      realm_keystore_ecdh_generated = {
+        refs.realm_id = realmRef;
+      };
+      realm_keystore_custom = {
+        refs.realm_id = realmRef;
+        # a file holds one string, so it cannot fill a map: no `configFile`.
+        notSecrets = [ "config" ];
+        description = "Keystores of any key provider, for those without a collection of their own. `config` ends up in the world-readable Nix store, so do not put private keys or credentials in it.";
+      };
       hardcoded_attribute_mapper = {
         refs = {
           realm_id = realmRef;
@@ -1038,6 +1088,39 @@ let
           };
         };
       };
+      client_scope_assignments = {
+        refs = {
+          realm_id = realmRef;
+          client_id = anyClientOptionalRef;
+          default_scopes = {
+            targets = [
+              {
+                type = "openid_client_scope";
+                field = "name";
+              }
+              {
+                type = "saml_client_scope";
+                field = "name";
+              }
+            ];
+            managedOnly = false;
+          };
+          optional_scopes = {
+            targets = [
+              {
+                type = "openid_client_scope";
+                field = "name";
+              }
+              {
+                type = "saml_client_scope";
+                field = "name";
+              }
+            ];
+            managedOnly = false;
+          };
+        };
+        description = "The full default and optional client scopes of a client, or of the realm when `client_id` is unset. Scopes in neither list are removed, Keycloak's built-in ones included, so do not also use the separate default and optional scope collections for the same client or realm.";
+      };
       organization = {
         refs.realm = realmAliasRef;
         description = "Keycloak organizations. They require the organizations feature.";
@@ -1045,15 +1128,7 @@ let
       organization_memberships = {
         refs = {
           realm_id = realmRef;
-          organization_id = {
-            targets = [
-              {
-                type = "organization";
-                field = "id";
-              }
-            ];
-            managedOnly = true;
-          };
+          organization_id = organizationRef;
           members = {
             targets = [
               {
@@ -1097,6 +1172,7 @@ let
       group_permissions = {
         refs = {
           realm_id = realmRef;
+          organization_id = organizationRef;
           group_id = {
             targets = [
               {
@@ -1167,6 +1243,15 @@ let
             managedOnly = false;
           };
         };
+      };
+      organization_admin_permissions = {
+        refs = {
+          realm_id = realmRef;
+          organization_ids = organizationRef // {
+            managedOnly = false;
+          };
+        };
+        description = "Fine-grained admin permissions on organizations. They need Keycloak 26.7 or later, and both `organizations_enabled` and `admin_permissions_enabled` on the realm.";
       };
       users_admin_permissions = {
         refs.realm_id = realmRef;

@@ -91,7 +91,8 @@ in
       description = ''
         Host path to a file with the oauth2 `client_id` the reconciler
         uses. Set together with `clientSecretFile` to skip the bootstrap
-        and supply your own service-account client.
+        and supply your own service-account client. On Keycloak 26.8.2 or
+        later, that client needs the `kc-admin-api` client scope.
       '';
     };
 
@@ -192,18 +193,25 @@ in
             sleep 2
           done
 
-          # saved credential pair exists -- probe it against the token
-          # endpoint. valid means already-bootstrapped; otherwise the
-          # secret has been rotated server-side and we fall through to
-          # re-fetch the current one (same client, same id).
+          # saved credential pair exists -- get a token with it and probe the
+          # admin API. accepted means already-bootstrapped; otherwise we fall
+          # through and repair the same client: either its secret has been
+          # rotated server-side, or keycloak was upgraded past 26.8.2 and the
+          # client lacks the `kc-admin-api` scope (see below).
           if [ -s "$client_id_file" ] && [ -s "$client_secret_file" ]; then
             saved_id="$(cat "$client_id_file")"
             saved_secret="$(cat "$client_secret_file")"
-            if curl -fsS -o /dev/null -X POST \
-                 ${lib.escapeShellArg "${cfg.baseUrl}/realms/master/protocol/openid-connect/token"} \
-                 --data-urlencode 'grant_type=client_credentials' \
-                 --data-urlencode "client_id=$saved_id" \
-                 --data-urlencode "client_secret=$saved_secret"; then
+            token="$(curl -fsS -X POST \
+              ${lib.escapeShellArg "${cfg.baseUrl}/realms/master/protocol/openid-connect/token"} \
+              --data-urlencode 'grant_type=client_credentials' \
+              --data-urlencode "client_id=$saved_id" \
+              --data-urlencode "client_secret=$saved_secret" \
+              | jq -r .access_token)" || token=""
+            # the header goes in on stdin, to keep the token out of `ps`.
+            if [ -n "$token" ] \
+               && printf 'Authorization: Bearer %s' "$token" \
+                 | curl -fsS -o /dev/null -H @- \
+                     ${lib.escapeShellArg "${cfg.baseUrl}/admin/realms/master"}; then
               exit 0
             fi
             echo "saved service-account credentials no longer accepted; refreshing from keycloak admin." >&2
@@ -242,6 +250,16 @@ in
           kcadm.sh add-roles -r master \
             --uid "$sa_uid" \
             --rolename admin
+
+          # since 26.8.2 the admin API answers 401 to a token without its own
+          # audience, which this built-in scope adds. keycloak gives the scope
+          # to its own clients only; older versions do not have it.
+          admin_scope="$(kcadm.sh get client-scopes -r master \
+            | jq -r '.[] | select(.name == "kc-admin-api") | .id')"
+          if [ -n "$admin_scope" ]; then
+            kcadm.sh update "clients/$client_uuid/default-client-scopes/$admin_scope" \
+              -r master -n -b '{}'
+          fi
 
           client_secret="$(kcadm.sh get clients/$client_uuid/client-secret -r master \
             | jq -r .value)"

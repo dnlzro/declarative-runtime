@@ -63,7 +63,9 @@ realm). The pairing offers two paths:
 
 2. **Operator-supplied.** Set both `clientIdFile` and `clientSecretFile` to
    host paths for a service-account client you've created externally. The
-   bootstrap oneshot is then not wired in at all.
+   bootstrap oneshot is then not wired in at all. On Keycloak 26.8.2 or
+   later, assign the built-in `kc-admin-api` client scope to that client;
+   without it, the admin API answers `401`.
 
 ## Configuration examples
 
@@ -254,17 +256,17 @@ blocks `smtp_server`, `internationalization`, `security_defenses`,
 
 ### Roles, groups, users
 
-| Option              | Key defaults | Reference inputs                                  |
-| ------------------- | ------------ | ------------------------------------------------- |
-| `role`              | `name`       | `realm_id`, `composite_roles` → role              |
-| `default_roles`     | —            | `realm_id`, `default_roles` → role                |
-| `group`             | `name`       | `realm_id`, `parent_id` → group                   |
-| `default_groups`    | —            | `realm_id`, `group_ids` → group                   |
-| `group_memberships` | —            | `realm_id`, `group_id` → group, `members` → user  |
-| `group_roles`       | —            | `realm_id`, `group_id` → group, `role_ids` → role |
-| `user`              | `username`   | `realm_id`                                        |
-| `user_roles`        | —            | `realm_id`, `user_id` → user, `role_ids` → role   |
-| `user_groups`       | —            | `realm_id`, `user_id` → user, `group_ids` → group |
+| Option              | Key defaults | Reference inputs                                                                    |
+| ------------------- | ------------ | ----------------------------------------------------------------------------------- |
+| `role`              | `name`       | `realm_id`, `composite_roles` → role                                                |
+| `default_roles`     | —            | `realm_id`, `default_roles` → role                                                  |
+| `group`             | `name`       | `realm_id`, `parent_id` → group                                                     |
+| `default_groups`    | —            | `realm_id`, `group_ids` → group                                                     |
+| `group_memberships` | —            | `realm_id`, `group_id` → group, `organization_id` → organization, `members` → user  |
+| `group_roles`       | —            | `realm_id`, `group_id` → group, `organization_id` → organization, `role_ids` → role |
+| `user`              | `username`   | `realm_id`                                                                          |
+| `user_roles`        | —            | `realm_id`, `user_id` → user, `role_ids` → role                                     |
+| `user_groups`       | —            | `realm_id`, `user_id` → user, `group_ids` → group                                   |
 
 ### Clients, scopes, service accounts
 
@@ -339,13 +341,14 @@ collection, multi-target with literal fallback):
 
 ### Authentication
 
-| Option                            | Key defaults | Reference inputs                                                                              |
-| --------------------------------- | ------------ | --------------------------------------------------------------------------------------------- |
-| `authentication_flow`             | `alias`      | `realm_id`                                                                                    |
-| `authentication_subflow`          | `alias`      | `realm_id`, `parent_flow_alias` → authentication_flow / authentication_subflow (multi-target) |
-| `authentication_execution`        | —            | `realm_id`, `parent_flow_alias` → authentication_flow / authentication_subflow (multi-target) |
-| `authentication_execution_config` | `alias`      | `realm_id`, `execution_id` → authentication_execution                                         |
-| `authentication_bindings`         | —            | `realm_id`                                                                                    |
+| Option                                 | Key defaults | Reference inputs                                                                              |
+| -------------------------------------- | ------------ | --------------------------------------------------------------------------------------------- |
+| `authentication_flow`                  | `alias`      | `realm_id`                                                                                    |
+| `authentication_subflow`               | `alias`      | `realm_id`, `parent_flow_alias` → authentication_flow / authentication_subflow (multi-target) |
+| `authentication_execution`             | —            | `realm_id`, `parent_flow_alias` → authentication_flow / authentication_subflow (multi-target) |
+| `authentication_execution_requirement` | —            | `realm_id`, `parent_flow_alias` → authentication_flow / authentication_subflow (multi-target) |
+| `authentication_execution_config`      | `alias`      | `realm_id`, `execution_id` → authentication_execution                                         |
+| `authentication_bindings`              | —            | `realm_id`                                                                                    |
 
 ### Authorization (per-client fine-grained)
 
@@ -405,25 +408,29 @@ Other federation:
 | `realm_keystore_rsa`               | `name`       | `realm_id`       |
 | `realm_keystore_rsa_generated`     | `name`       | `realm_id`       |
 | `realm_keystore_rsa_enc_generated` | `name`       | `realm_id`       |
+| `realm_keystore_ecdh_generated`    | `name`       | `realm_id`       |
+| `realm_keystore_custom`            | `name`       | `realm_id`       |
 
 ### Realm-level config + permissions
 
-| Option                                              | Key defaults | Reference inputs                                                         |
-| --------------------------------------------------- | ------------ | ------------------------------------------------------------------------ |
-| `required_action`                                   | `alias`      | `realm_id`                                                               |
-| `realm_events`                                      | —            | `realm_id`                                                               |
-| `realm_localization`                                | `locale`     | `realm_id`                                                               |
-| `realm_default_client_scopes`                       | —            | `realm_id`, `default_scopes` → openid/saml client_scopes (multi-target)  |
-| `realm_optional_client_scopes`                      | —            | `realm_id`, `optional_scopes` → openid/saml client_scopes (multi-target) |
-| `organization`                                      | `name`       | `realm` (by realm name)                                                  |
-| `organization_memberships`                          | —            | `realm_id`, `organization_id` → organization, `members` → user           |
-| `identity_provider_token_exchange_scope_permission` | —            | `realm_id`                                                               |
-| `realm_user_profile`                                | —            | `realm_id`                                                               |
-| `realm_client_policy_profile`                       | `name`       | `realm_id`                                                               |
-| `realm_client_policy_profile_policy`                | `name`       | `realm_id`, `profiles` → realm_client_policy_profile                     |
-| `group_permissions`                                 | —            | `realm_id`, `group_id` → group                                           |
-| `users_permissions`                                 | —            | `realm_id`                                                               |
-| `workflow`                                          | `name`       | `realm` (by realm name)                                                  |
+| Option                                              | Key defaults | Reference inputs                                                                                                                 |
+| --------------------------------------------------- | ------------ | -------------------------------------------------------------------------------------------------------------------------------- |
+| `required_action`                                   | `alias`      | `realm_id`                                                                                                                       |
+| `realm_events`                                      | —            | `realm_id`                                                                                                                       |
+| `realm_localization`                                | `locale`     | `realm_id`                                                                                                                       |
+| `realm_default_client_scopes`                       | —            | `realm_id`, `default_scopes` → openid/saml client_scopes (multi-target)                                                          |
+| `realm_optional_client_scopes`                      | —            | `realm_id`, `optional_scopes` → openid/saml client_scopes (multi-target)                                                         |
+| `client_scope_assignments`                          | —            | `realm_id`, `client_id` → openid/saml clients, `default_scopes` and `optional_scopes` → openid/saml client_scopes (multi-target) |
+| `organization`                                      | `name`       | `realm` (by realm name)                                                                                                          |
+| `organization_memberships`                          | —            | `realm_id`, `organization_id` → organization, `members` → user                                                                   |
+| `identity_provider_token_exchange_scope_permission` | —            | `realm_id`                                                                                                                       |
+| `realm_user_profile`                                | —            | `realm_id`                                                                                                                       |
+| `realm_client_policy_profile`                       | `name`       | `realm_id`                                                                                                                       |
+| `realm_client_policy_profile_policy`                | `name`       | `realm_id`, `profiles` → realm_client_policy_profile                                                                             |
+| `group_permissions`                                 | —            | `realm_id`, `group_id` → group, `organization_id` → organization                                                                 |
+| `users_permissions`                                 | —            | `realm_id`                                                                                                                       |
+| `organization_admin_permissions`                    | `name`       | `realm_id`, `organization_ids` → organization                                                                                    |
+| `workflow`                                          | `name`       | `realm` (by realm name)                                                                                                          |
 
 ## Provider updates
 
