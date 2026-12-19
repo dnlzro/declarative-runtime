@@ -5,7 +5,7 @@ Make NixOS services **more declaratively configurable** than upstream Nixpkgs
 modules allow, by pairing each service with its Terraform provider and
 reconciling the service's _runtime state_ once it is up.
 
-> **Status:** three pairings implemented.
+> **Status:** five pairings implemented.
 >
 > - **[Forgejo](services/forgejo/README.md)** — 15 resource types
 >   (organizations, users, repositories, teams, action secrets/variables,
@@ -18,6 +18,9 @@ reconciling the service's _runtime state_ once it is up.
 >   `<attr>File` indirection for every secret attribute at any depth.
 > - **[lldap](services/lldap/README.md)** - 9 resource types (users,
 >   groups, custom attributes and their values, memberships).
+> - **[Pocket ID](services/pocket-id/README.md)** - 5 resource types
+>   (OIDC clients, groups, users, APIs, and API access). Needs Pocket ID
+>   3.x.
 > - **[PostgreSQL](services/postgresql/README.md)** - 15 resource types
 >   (roles, databases, schemas, extensions, functions, grants, default
 >   privileges, logical replication, foreign servers and user mappings).
@@ -87,7 +90,7 @@ unit_ visibly (`systemctl status`) without tearing down the service.
 
 Add this flake as an input and import the pairing's NixOS module
 (`nixosModules.forgejo`, `nixosModules.keycloak`, `nixosModules.lldap`,
-`nixosModules.postgresql`, or
+`nixosModules.pocket-id`, `nixosModules.postgresql`, or
 `nixosModules.default` for all pairings). Full installation, configuration
 examples, the option reference, the resource table, and the secrets guide
 live in the per-pairing README:
@@ -97,6 +100,7 @@ live in the per-pairing README:
   service-account bootstrap flow and the operator-supplied client
   override.
 - [lldap pairing](services/lldap/README.md)
+- [Pocket ID pairing](services/pocket-id/README.md)
 - [PostgreSQL pairing](services/postgresql/README.md)
 
 ### Runnable examples
@@ -143,6 +147,12 @@ services/              # one directory per service<->provider pairing
   lldap/               # lldap <-> tasansga/lldap (in nixpkgs)
     module.nix         #   services.lldap.runtime + reconciler
     lib.nix            #   provider specifics: wrapped executor + .tf.json generation
+    checks.nix         #   NixOS VM test
+    README.md          #   usage docs
+  pocket-id/           # Pocket ID <-> pocket-id/pocketid
+    module.nix         #   services.pocket-id.runtime + reconciler
+    lib.nix            #   provider specifics: wrapped executor + the resource-surface overlay
+    pkg.nix            #   vendor the provider (not in nixos-unstable yet)
     checks.nix         #   NixOS VM test
     README.md          #   usage docs
   postgresql/          # PostgreSQL <-> cyrilgdn/postgresql (in nixpkgs)
