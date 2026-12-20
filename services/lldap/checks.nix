@@ -7,17 +7,34 @@
 #     attributes by their keys, so a successful apply proves reference
 #     resolution and apply ordering. A user with a `passwordFile` also proves
 #     per-secret credential indirection - the value is loaded from a host file
-#     and kept out of the generated `.tf.json`. Requires KVM (a NixOS VM test).
+#     and kept out of the generated `.tf.json`. A specialisation then rebuilds
+#     the provider without changing its version, to prove the reconciler
+#     installs the new build. Requires KVM (a NixOS VM test).
 { pkgs, self }:
 let
   fixtures = import ./fixtures.nix;
   # lldap refuses an admin password shorter than 8 characters.
   adminPassword = "hackmehackme";
   alicePassword = "alice-hackme";
+
+  # The same provider version at a different store path, as after a patch or a
+  # nixpkgs rebuild.
+  rebuiltProvider = pkgs.terraform-providers.tasansga_lldap.overrideAttrs (old: {
+    postInstall = (old.postInstall or "") + ''
+      # rebuilt without a version bump
+    '';
+  });
+
+  # `withPlugins` copies the provider into its own output, so that's the store
+  # path an installed provider resolves to.
+  tofuWith = provider: pkgs.opentofu.withPlugins (_: [ provider ]);
 in
 {
   lldap = pkgs.testers.runNixOSTest {
     name = "declarative-lldap";
+
+    # The specialisation overlays the provider.
+    node.pkgsReadOnly = false;
 
     nodes.machine =
       { pkgs, ... }:
@@ -52,6 +69,14 @@ in
           }
           // fixtures.main;
         };
+
+        specialisation.rebuiltProvider.configuration.nixpkgs.overlays = [
+          (_: prev: {
+            terraform-providers = prev.terraform-providers // {
+              tasansga_lldap = rebuiltProvider;
+            };
+          })
+        ];
 
         virtualisation.memorySize = 2048;
       };
@@ -159,6 +184,25 @@ in
       assert apply_lines, "no 'Apply complete!' line in journal"
       assert "0 added, 0 changed, 0 destroyed" in apply_lines[-1], \
           f"reapply was not a no-op: {apply_lines[-1]}"
+
+      # A provider that changes without a version bump must still replace the
+      # copy that an earlier run left in .terraform/providers (#18).
+      def installed_provider():
+          return machine.succeed(
+              "find -L /var/lib/lldap/declarative-terraform/.terraform/providers "
+              "-type f -name 'terraform-provider-lldap*' -exec readlink -f {} +"
+          ).strip()
+
+      before = installed_provider()
+      assert before.startswith("${tofuWith pkgs.terraform-providers.tasansga_lldap}/"), \
+          f"unexpected provider before the switch: {before}"
+      machine.succeed(
+          "/run/current-system/specialisation/rebuiltProvider/bin/switch-to-configuration test"
+      )
+      machine.wait_for_unit("declarative-lldap.service")
+      after = installed_provider()
+      assert after.startswith("${tofuWith rebuiltProvider}/"), \
+          f"reconciler kept the old provider: {after}"
     '';
   };
 }

@@ -618,6 +618,12 @@ rec {
         # refresh the generated config (tfstate persists across runs).
         install -m 0600 ${confFile} ./main.tf.json
 
+        # forget the provider installed last run, so init installs the one
+        # Nix supplies now, even if its version number is unchanged (a
+        # patched or rebuilt provider). Nix pins it and activation is
+        # offline, so neither the copy nor the lock file needs to persist.
+        rm -rf .terraform/providers .terraform.lock.hcl
+
       ''
       + lib.optionalString (healthUrl != null) ''
         # wait for the service to actually answer before applying.
