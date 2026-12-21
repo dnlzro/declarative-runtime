@@ -338,9 +338,8 @@ rec {
             else
               null
           ) (spec.requiredSecrets or [ ]);
-          # required map / list attrs: nixos modules default attrsOf / listOf
-          # to {} / [] rather than treating "unset" as undefined; enforce
-          # non-empty here.
+          # required attrs (nameAttr post-injection, or nullable collection
+          # attrs). Explicit `[]`/`{}` is allowed; `null` means unset.
           reqAttrChecks = map (
             attr:
             let
@@ -348,10 +347,7 @@ rec {
               # so check the post-injection value -- not the raw item.
               v = (item // nameInject).${attr} or null;
             in
-            if v == null || v == { } || v == [ ] || v == "" then
-              throw "${runtimePrefix}.${c}.${key}: '${attr}' is required and must be non-empty"
-            else
-              null
+            if v == null || v == "" then throw "${runtimePrefix}.${c}.${key}: '${attr}' is required" else null
           ) (spec.requiredAttrs or [ ]);
           # exactly-one-of ref groups: each entry is a list of ref names of
           # which exactly one must be set (provider rejects zero or two).

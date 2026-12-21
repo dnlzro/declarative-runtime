@@ -106,7 +106,7 @@ in
       extraSecrets   paths to treat as secret although not marked `sensitive`
       notSecrets     `sensitive` paths not to treat as secret
       forceOptional  paths required upstream but nullable here
-      requiredAttrs  extra non-empty checks
+      requiredAttrs  extra required-attribute checks
       extraAttrs     last-resort typed overrides; keys must name real attributes
 
     A reference spec is
