@@ -1,0 +1,181 @@
+diff --git a/internal/client/client.go b/internal/client/client.go
+index 162304e..7a6c39e 100644
+--- a/internal/client/client.go
++++ b/internal/client/client.go
+@@ -1142,9 +1142,11 @@ type SiteResource struct {
+ //   - `http`: needs `DomainID`, `Subdomain`, `Scheme` (http|https) and
+ //     `DestinationPort`. The server rejects `mode = "http"` without
+ //     scheme+destinationPort set with HTTP 400 "HTTP mode requires
+-//     scheme (http or https) and a valid destination port". `Alias`
+-//     is null in this mode; `TCPPortRange` / `UDPPortRange` are
+-//     auto-filled by the server (`"443,80"` and `""` respectively).
++//     scheme (http or https) and a valid destination port". `SSL` is
++//     an optional `*bool` so explicit `false` is sent and `nil` lets
++//     the server pick. `Alias` is null in this mode; `TCPPortRange` /
++//     `UDPPortRange` are auto-filled by the server (`"443,80"` and
++//     `""` respectively).
+ //
+ // `proxyPort` is NOT a valid create input despite appearing on the
+ // wire response - the server fills it itself (`null` in every
+@@ -1169,6 +1171,7 @@ type CreateSiteResourceRequest struct {
+ 	ClientIDs      []int    `json:"clientIds"`
+ 
+ 	// HTTP-mode-only fields.
++	SSL             *bool  `json:"ssl,omitempty"`
+ 	DomainID        string `json:"domainId,omitempty"`
+ 	Subdomain       string `json:"subdomain,omitempty"`
+ 	Scheme          string `json:"scheme,omitempty"`
+@@ -1631,8 +1634,11 @@ func (c *Client) UpdateResource(ctx context.Context, resourceID int, req *Update
+ 
+ // UpdateSiteResourceRequest is the payload for updating a private site resource.
+ type UpdateSiteResourceRequest struct {
+-	Name        string `json:"name"`
+-	SiteID      int    `json:"siteId"`
++	Name   string `json:"name"`
++	SiteID int    `json:"siteId"`
++	// Mode is optional on update, but Pangolin's update handler checks the
++	// request's mode field before provisioning certificates when ssl is true.
++	Mode        string `json:"mode,omitempty"`
+ 	Destination string `json:"destination"`
+ 	Alias       string `json:"alias,omitempty"`
+ 	// Port ranges are pointers so that "" (no ports) is sent as-is.
+@@ -1650,6 +1656,7 @@ type UpdateSiteResourceRequest struct {
+ 
+ 	// HTTP-mode-only fields. Required when the underlying resource
+ 	// is in `http` mode; ignored for `cidr` / `host`.
++	SSL             *bool  `json:"ssl,omitempty"`
+ 	DomainID        string `json:"domainId,omitempty"`
+ 	Subdomain       string `json:"subdomain,omitempty"`
+ 	Scheme          string `json:"scheme,omitempty"`
+diff --git a/internal/resources/site_resource.go b/internal/resources/site_resource.go
+index 39d0ea5..04bf486 100644
+--- a/internal/resources/site_resource.go
++++ b/internal/resources/site_resource.go
+@@ -7,6 +7,7 @@ import (
+ 	"strconv"
+ 
+ 	"github.com/hashicorp/terraform-plugin-framework-validators/stringvalidator"
++	"github.com/hashicorp/terraform-plugin-framework/path"
+ 	"github.com/hashicorp/terraform-plugin-framework/resource"
+ 	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
+ 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/boolplanmodifier"
+@@ -21,8 +22,9 @@ import (
+ )
+ 
+ var (
+-	_ resource.Resource                = &SitePrivateResource{}
+-	_ resource.ResourceWithImportState = &SitePrivateResource{}
++	_ resource.Resource                   = &SitePrivateResource{}
++	_ resource.ResourceWithImportState    = &SitePrivateResource{}
++	_ resource.ResourceWithValidateConfig = &SitePrivateResource{}
+ )
+ 
+ // SitePrivateResource defines the resource implementation.
+@@ -187,7 +189,8 @@ func (r *SitePrivateResource) Schema(_ context.Context, _ resource.SchemaRequest
+ 				},
+ 			},
+ 			"ssl": schema.BoolAttribute{
+-				Description: "Whether SSL is terminated by the proxy in front of this resource.",
++				Description: "Whether the site serves this resource over HTTPS, with a certificate from Pangolin. Only valid for `mode = http`. Leave unset to let the server pick (currently defaults to `false`).",
++				Optional:    true,
+ 				Computed:    true,
+ 				PlanModifiers: []planmodifier.Bool{
+ 					boolplanmodifier.UseStateForUnknown(),
+@@ -267,6 +270,23 @@ func (r *SitePrivateResource) Schema(_ context.Context, _ resource.SchemaRequest
+ 	}
+ }
+ 
++func (r *SitePrivateResource) ValidateConfig(ctx context.Context, req resource.ValidateConfigRequest, resp *resource.ValidateConfigResponse) {
++	var ssl types.Bool
++	var mode types.String
++	resp.Diagnostics.Append(req.Config.GetAttribute(ctx, path.Root("ssl"), &ssl)...)
++	resp.Diagnostics.Append(req.Config.GetAttribute(ctx, path.Root("mode"), &mode)...)
++	if resp.Diagnostics.HasError() || ssl.IsNull() || ssl.IsUnknown() || mode.IsNull() || mode.IsUnknown() {
++		return
++	}
++	if mode.ValueString() != "http" {
++		resp.Diagnostics.AddAttributeError(
++			path.Root("ssl"),
++			"ssl is only valid for HTTP site resources",
++			fmt.Sprintf("ssl cannot be set when mode = %q; omit ssl unless mode = \"http\".", mode.ValueString()),
++		)
++	}
++}
++
+ func (r *SitePrivateResource) Configure(_ context.Context, req resource.ConfigureRequest, resp *resource.ConfigureResponse) {
+ 	if req.ProviderData == nil {
+ 		return
+@@ -286,6 +306,20 @@ func (r *SitePrivateResource) Create(ctx context.Context, req resource.CreateReq
+ 		return
+ 	}
+ 
++	if plan.Mode.ValueString() != "http" && !plan.SSL.IsNull() && !plan.SSL.IsUnknown() {
++		resp.Diagnostics.AddAttributeError(
++			path.Root("ssl"),
++			"ssl is only valid for HTTP site resources",
++			fmt.Sprintf("ssl cannot be set when mode = %q; omit ssl unless mode = \"http\".", plan.Mode.ValueString()),
++		)
++		return
++	}
++
++	var ssl *bool
++	if plan.Mode.ValueString() == "http" {
++		ssl = tfconv.PtrFromKnownBool(plan.SSL)
++	}
++
+ 	siteRes, err := r.client.CreateSiteResource(ctx, &client.CreateSiteResourceRequest{
+ 		Name:            plan.Name.ValueString(),
+ 		SiteID:          int(plan.SiteID.ValueInt64()),
+@@ -297,6 +331,7 @@ func (r *SitePrivateResource) Create(ctx context.Context, req resource.CreateReq
+ 		DisableICMP:     plan.DisableICMP.ValueBool(),
+ 		AuthDaemonMode:  plan.AuthDaemonMode.ValueString(),
+ 		PamMode:         plan.PamMode.ValueString(),
++		SSL:             ssl,
+ 		DomainID:        plan.DomainID.ValueString(),
+ 		Subdomain:       plan.Subdomain.ValueString(),
+ 		Scheme:          plan.Scheme.ValueString(),
+@@ -353,9 +388,17 @@ func (r *SitePrivateResource) Update(ctx context.Context, req resource.UpdateReq
+ 		return
+ 	}
+ 
++	var mode string
++	var ssl *bool
++	if plan.Mode.ValueString() == "http" {
++		mode = "http"
++		ssl = tfconv.PtrFromKnownBool(plan.SSL)
++	}
++
+ 	siteRes, err := r.client.UpdateSiteResource(ctx, int(plan.ID.ValueInt64()), &client.UpdateSiteResourceRequest{
+ 		Name:            plan.Name.ValueString(),
+ 		SiteID:          int(plan.SiteID.ValueInt64()),
++		Mode:            mode,
+ 		Destination:     plan.Destination.ValueString(),
+ 		Alias:           plan.Alias.ValueString(),
+ 		TCPPortRange:    tfconv.PtrFromKnownString(plan.TCPPortRange),
+@@ -363,6 +406,7 @@ func (r *SitePrivateResource) Update(ctx context.Context, req resource.UpdateReq
+ 		DisableICMP:     plan.DisableICMP.ValueBool(),
+ 		AuthDaemonMode:  plan.AuthDaemonMode.ValueString(),
+ 		PamMode:         plan.PamMode.ValueString(),
++		SSL:             ssl,
+ 		DomainID:        plan.DomainID.ValueString(),
+ 		Subdomain:       plan.Subdomain.ValueString(),
+ 		Scheme:          plan.Scheme.ValueString(),
+diff --git a/internal/tfconv/tfconv.go b/internal/tfconv/tfconv.go
+index e421281..76e5f7c 100644
+--- a/internal/tfconv/tfconv.go
++++ b/internal/tfconv/tfconv.go
+@@ -71,3 +71,14 @@ func PtrFromKnownString(v types.String) *string {
+ 	s := v.ValueString()
+ 	return &s
+ }
++
++// PtrFromKnownBool returns nil when v is null or unknown, otherwise a
++// pointer to its value (which may be false). Use for optional request fields
++// where false is meaningful and must be sent rather than omitted.
++func PtrFromKnownBool(v types.Bool) *bool {
++	if v.IsNull() || v.IsUnknown() {
++		return nil
++	}
++	b := v.ValueBool()
++	return &b
++}
