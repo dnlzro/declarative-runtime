@@ -73,6 +73,7 @@ Provider reality verified against nixpkgs + the public registry:
 | **Grafana**    | `grafana` (4.36.0)                        | `pkgs.terraform-providers.grafana`                                                       | Designed, not yet built. In-nixpkgs provider.                                                                                                                                                                                                                                                                                    |
 | **Keycloak**   | `keycloak` (5.10.0)                       | `pkgs.terraform-providers.keycloak_keycloak`                                             | **Implemented.** All 111 provider resources modelled, proven by six VM tests. Full admin REST API (realms/clients/roles/scopes). Heavy JVM service — VM tests need extra memory and a generous readiness wait.                                                                                                                   |
 | **lldap**      | `lldap` (tasansga/lldap 0.4.4)            | `pkgs.terraform-providers.tasansga_lldap`                                                | **Implemented.** All 9 provider resources modelled. The provider logs in as lldap's own admin user (`ldap_user_dn`, `ldap_user_pass_file`). It uses the GraphQL API, and LDAP only to set passwords.                                                                                                                             |
+| **Pangolin**   | `pangolin` (stackopshq/pangolin 1.7.1)    | vendored in `services/pangolin/pkg.nix` (not in nixpkgs), with three patches             | **Implemented.** 8 of 27 provider resources modelled (org, sites, resources, targets, rules, private resources, machine clients and their access); the rest are listed as unsupported, with reasons. The provider signs in with Pangolin's root API key; the module can grant it permissions and make the server admin.          |
 | **Pocket ID**  | `pocketid` (pocket-id/pocketid 3.1.0)     | vendored in `services/pocket-id/pkg.nix` (until nixos-unstable has `pocket-id_pocketid`) | **Implemented.** 5 of 9 provider resources modelled (clients, groups, users, APIs, and API access); the rest are listed as unsupported, with reasons. Needs Pocket ID 3.x (asserted); older nixpkgs override `services.pocket-id.package`. The provider signs in with Pocket ID's static API key (`credentials.STATIC_API_KEY`). |
 | **PostgreSQL** | `postgresql` (cyrilgdn/postgresql 1.27.0) | `pkgs.terraform-providers.cyrilgdn_postgresql`                                           | **Implemented.** All 15 provider resources modelled. The provider logs in as the `postgres` superuser over the Unix socket, by peer authentication (no credential at all), or as an operator's role over TCP (`user` + `passwordFile`).                                                                                          |
 
@@ -104,6 +105,7 @@ services/                   # one directory per service<->provider pairing
     README.md               # per-pairing usage docs
   keycloak/                 # the Keycloak <-> keycloak/keycloak pairing; same layout, no pkg.nix (provider is in nixpkgs)
   lldap/                    # the lldap <-> tasansga/lldap pairing; same layout, no pkg.nix (provider is in nixpkgs)
+  pangolin/                 # the Pangolin <-> stackopshq/pangolin pairing; same layout, plus pkg.nix and patches/ (the provider is vendored and patched)
   pocket-id/                # the Pocket ID <-> pocket-id/pocketid pairing; same layout, plus pkg.nix, and pocket-id-v3.nix (Pocket ID 3.x for the VM test, until the pinned nixpkgs has it)
   postgresql/               # the PostgreSQL <-> cyrilgdn/postgresql pairing; same layout, no pkg.nix (provider is in nixpkgs)
 ```
@@ -197,7 +199,10 @@ keycloak pairings encode.
   as-is, so it must be a valid Terraform identifier (an eval-time error
   otherwise), and it defaults `nameAttr`. Reference inputs and `<attr>File` secret inputs
   are declared separately (they are resolved/rerouted at generation, not passed
-  through).
+  through). The one exception is a resource the provider block itself is
+  scoped to, so there can only be one: Pangolin's `org` is a single submodule
+  under a fixed label (`orgLabel`), since the provider block takes one
+  `org_id` and `prevent_destroy` needs a label that doesn't change.
 - Required attributes are declared without a default; optional ones are
   `nullOr T` defaulting to `null` (dropped from the generated JSON when unset).
   Four cases are forced optional even when the schema says required:
@@ -307,8 +312,10 @@ readers are exercised in-tree:
   the provider's auth model. Where the reconciler can authenticate as the
   service's own user without a secret (PostgreSQL's peer authentication on the
   socket), pass neither `tokenVar` nor `tokenFile`. Where the service makes
-  its admin key from its own config (Pocket ID's `credentials.STATIC_API_KEY`),
-  `tokenFile` defaults to that file, so the key has no second copy.
+  its admin key from its own config (Pangolin's `PANGOLIN_ROOT_API_KEY` in its
+  environment file, Pocket ID's `credentials.STATIC_API_KEY`), `tokenFile`
+  defaults to or is required to point at that file, so the key has no second
+  copy.
 
 ### `checks.nix` — the VM test
 
@@ -351,7 +358,9 @@ readers are exercised in-tree:
 - Always use **`hackme`** for any plain-text password — never invent ad-hoc test
   passwords. If the service rejects it on policy grounds (length/complexity),
   relax that policy in the test config (e.g. `MIN_PASSWORD_LENGTH`) rather than
-  picking a different password.
+  picking a different password. Only where the service hard-codes its rules,
+  with no setting to relax them (Pangolin), use a password built around
+  `hackme` that passes, and say why in a comment.
 - See "Provider implementation contract" for the per-pairing file, option, and
   test layout.
 

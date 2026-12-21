@@ -1,0 +1,1795 @@
+{
+  "format_version": "1.0",
+  "resource_schemas": {
+    "pangolin_api_key": {
+      "block": {
+        "attributes": {
+          "id": {
+            "computed": true,
+            "description": "The API key ID.",
+            "description_kind": "plain",
+            "type": "string"
+          },
+          "name": {
+            "description": "The name of the API key.",
+            "description_kind": "plain",
+            "required": true,
+            "type": "string"
+          },
+          "secret": {
+            "computed": true,
+            "description": "The API key secret. Only available at creation time; stored in state.",
+            "description_kind": "plain",
+            "sensitive": true,
+            "type": "string"
+          }
+        },
+        "description": "Manages a Pangolin API key. The secret value is only available at creation time.",
+        "description_kind": "plain"
+      },
+      "version": 0
+    },
+    "pangolin_api_key_actions": {
+      "block": {
+        "attributes": {
+          "actions": {
+            "description": "The set of action IDs to grant. Must be non-empty (the upstream rejects an empty set with a 400 validation error).",
+            "description_kind": "plain",
+            "required": true,
+            "type": [
+              "set",
+              "string"
+            ]
+          },
+          "api_key_id": {
+            "description": "The ID of the API key whose actions are being managed.",
+            "description_kind": "plain",
+            "required": true,
+            "type": "string"
+          }
+        },
+        "description": "Replaces the set of actions (permissions) granted to a Pangolin API key.\n\nThe set of valid action IDs is a closed, server-defined enum of camelCase operation names (e.g. `getOrg`, `listSites`, `createResource`). The catalog is not introspectable from the OpenAPI spec; supplying an unknown ID returns a 400 from the upstream API.\n\n> **Note:** the upstream rejects empty sets. To clear all actions, delete the parent API key instead. `terraform destroy` on this resource only removes it from state - the actions remain bound to the key until the key itself is deleted (typically by the parent `pangolin_api_key` resource).",
+        "description_kind": "plain"
+      },
+      "version": 0
+    },
+    "pangolin_client": {
+      "block": {
+        "attributes": {
+          "archived": {
+            "computed": true,
+            "description": "Whether the client is archived. Archived clients are kept for audit but cannot connect. Defaults to `false`.",
+            "description_kind": "plain",
+            "optional": true,
+            "type": "bool"
+          },
+          "blocked": {
+            "computed": true,
+            "description": "Whether the client is blocked. Blocked clients are denied from connecting until unblocked. Defaults to `false`.",
+            "description_kind": "plain",
+            "optional": true,
+            "type": "bool"
+          },
+          "id": {
+            "computed": true,
+            "description": "The numeric ID of the client.",
+            "description_kind": "plain",
+            "type": "number"
+          },
+          "name": {
+            "description": "The name of the client.",
+            "description_kind": "plain",
+            "required": true,
+            "type": "string"
+          },
+          "nice_id": {
+            "computed": true,
+            "description": "The human-readable ID of the client.",
+            "description_kind": "plain",
+            "type": "string"
+          },
+          "olm_id": {
+            "computed": true,
+            "description": "The OLM ID the client authenticates with (paired with `secret`). Leave unset to let Pangolin generate one. Set at creation time; changing it replaces the client.",
+            "description_kind": "plain",
+            "optional": true,
+            "type": "string"
+          },
+          "online": {
+            "computed": true,
+            "description": "Whether the client is currently online.",
+            "description_kind": "plain",
+            "type": "bool"
+          },
+          "secret": {
+            "computed": true,
+            "description": "The client secret. Leave unset to let Pangolin generate one. Set at creation time and not retrievable from the API afterwards; changing it replaces the client. Not available after `terraform import`; leave unset after importing unless replacing the client. Stored in state.",
+            "description_kind": "plain",
+            "optional": true,
+            "sensitive": true,
+            "type": "string"
+          }
+        },
+        "description": "Manages a Pangolin OLM (Overlay LAN Manager) client device.",
+        "description_kind": "plain"
+      },
+      "version": 0
+    },
+    "pangolin_idp": {
+      "block": {
+        "attributes": {
+          "auth_url": {
+            "description": "The OIDC authorization URL.",
+            "description_kind": "plain",
+            "required": true,
+            "type": "string"
+          },
+          "auto_provision": {
+            "computed": true,
+            "description": "Whether to auto-provision users on first login. Defaults to `false`.",
+            "description_kind": "plain",
+            "optional": true,
+            "type": "bool"
+          },
+          "client_id": {
+            "description": "The OIDC client ID.",
+            "description_kind": "plain",
+            "required": true,
+            "type": "string"
+          },
+          "client_secret": {
+            "description": "The OIDC client secret.",
+            "description_kind": "plain",
+            "required": true,
+            "sensitive": true,
+            "type": "string"
+          },
+          "email_path": {
+            "computed": true,
+            "description": "The path in the ID token for the user email.",
+            "description_kind": "plain",
+            "optional": true,
+            "type": "string"
+          },
+          "id": {
+            "computed": true,
+            "description": "The numeric IDP ID.",
+            "description_kind": "plain",
+            "type": "number"
+          },
+          "identifier_path": {
+            "description": "The path in the ID token to use as the user identifier (e.g. `sub`).",
+            "description_kind": "plain",
+            "required": true,
+            "type": "string"
+          },
+          "name": {
+            "description": "The display name of the IDP.",
+            "description_kind": "plain",
+            "required": true,
+            "type": "string"
+          },
+          "name_path": {
+            "computed": true,
+            "description": "The path in the ID token for the user display name.",
+            "description_kind": "plain",
+            "optional": true,
+            "type": "string"
+          },
+          "redirect_url": {
+            "computed": true,
+            "description": "The OAuth callback URL to configure in your OIDC provider.",
+            "description_kind": "plain",
+            "type": "string"
+          },
+          "scopes": {
+            "description": "Space-separated OIDC scopes (e.g. `openid email profile`).",
+            "description_kind": "plain",
+            "required": true,
+            "type": "string"
+          },
+          "tags": {
+            "computed": true,
+            "description": "Optional tags associated with the IDP.",
+            "description_kind": "plain",
+            "optional": true,
+            "type": "string"
+          },
+          "token_url": {
+            "description": "The OIDC token URL.",
+            "description_kind": "plain",
+            "required": true,
+            "type": "string"
+          },
+          "variant": {
+            "computed": true,
+            "description": "OIDC variant. Refines `type = oidc` to a provider family - Pangolin uses this to pre-fill default URLs and tweak the consent flow. One of `oidc` (generic, default), `google`, `azure`. An omitted generic variant in the API response is normalized to `oidc`.",
+            "description_kind": "plain",
+            "optional": true,
+            "type": "string"
+          }
+        },
+        "description": "Manages a Pangolin OIDC Identity Provider.\n\n> **Note:** `client_secret` is imported from Pangolin's OIDC configuration response. The resulting Terraform state contains sensitive material and must be protected accordingly.",
+        "description_kind": "plain"
+      },
+      "version": 0
+    },
+    "pangolin_idp_org": {
+      "block": {
+        "attributes": {
+          "idp_id": {
+            "description": "The ID of the IDP.",
+            "description_kind": "plain",
+            "required": true,
+            "type": "number"
+          },
+          "org_id": {
+            "description": "The ID of the organization.",
+            "description_kind": "plain",
+            "required": true,
+            "type": "string"
+          },
+          "org_mapping": {
+            "computed": true,
+            "description": "Expression mapping IDP claims to Pangolin org membership.",
+            "description_kind": "plain",
+            "optional": true,
+            "type": "string"
+          },
+          "role_mapping": {
+            "computed": true,
+            "description": "Expression mapping IDP groups/claims to Pangolin roles.",
+            "description_kind": "plain",
+            "optional": true,
+            "type": "string"
+          }
+        },
+        "description": "Associates a Pangolin IDP with an organization and defines the role/org mapping policy.",
+        "description_kind": "plain"
+      },
+      "version": 0
+    },
+    "pangolin_invitation": {
+      "block": {
+        "attributes": {
+          "email": {
+            "description": "Email address of the invitee.",
+            "description_kind": "plain",
+            "required": true,
+            "type": "string"
+          },
+          "expires_at": {
+            "computed": true,
+            "description": "Expiry timestamp as milliseconds since Unix epoch.",
+            "description_kind": "plain",
+            "type": "number"
+          },
+          "id": {
+            "computed": true,
+            "description": "The invitation ID assigned by Pangolin (the first segment of the invite token).",
+            "description_kind": "plain",
+            "type": "string"
+          },
+          "invite_link": {
+            "computed": true,
+            "description": "Full invitation URL including the single-use token. The recipient opens this to accept.",
+            "description_kind": "plain",
+            "sensitive": true,
+            "type": "string"
+          },
+          "regenerate": {
+            "computed": true,
+            "description": "When `true`, regenerates an existing invitation for the same email instead of erroring on conflict. Defaults to `false`.",
+            "description_kind": "plain",
+            "optional": true,
+            "type": "bool"
+          },
+          "role_id": {
+            "description": "Numeric ID of the role to assign once the invitation is accepted.",
+            "description_kind": "plain",
+            "required": true,
+            "type": "number"
+          },
+          "roles": {
+            "computed": true,
+            "description": "Numeric IDs of the roles attached to this invitation. Mirrors `role_id` today but the API supports multiple in principle.",
+            "description_kind": "plain",
+            "type": [
+              "list",
+              "number"
+            ]
+          },
+          "send_email": {
+            "computed": true,
+            "description": "When `true`, Pangolin sends an invitation email to the address. Defaults to `false` (use the returned `invite_link` directly).",
+            "description_kind": "plain",
+            "optional": true,
+            "type": "bool"
+          },
+          "valid_hours": {
+            "description": "How long the invite remains valid, in hours. Server default applies when omitted.",
+            "description_kind": "plain",
+            "optional": true,
+            "type": "number"
+          }
+        },
+        "description": "Manages a pending invitation for a user to join the configured organization. Invitations are immutable once created - changing any attribute triggers a destroy + create. Use `terraform destroy` (or removing the resource block) to cancel an open invitation.\n\n> **Note:** `invite_link` carries a single-use token in clear and is stored in state. Treat the state as a secret.",
+        "description_kind": "plain"
+      },
+      "version": 0
+    },
+    "pangolin_org": {
+      "block": {
+        "attributes": {
+          "billing_org_id": {
+            "computed": true,
+            "description": "ID of the organization that carries the billing account for this org. Usually the org's own ID when `is_billing_org` is true.",
+            "description_kind": "plain",
+            "type": "string"
+          },
+          "created_at": {
+            "computed": true,
+            "description": "ISO 8601 / RFC 3339 timestamp when the organization was created.",
+            "description_kind": "plain",
+            "type": "string"
+          },
+          "is_billing_org": {
+            "computed": true,
+            "description": "Whether this organization carries its own billing account (`true`) or piggybacks on another (`false`).",
+            "description_kind": "plain",
+            "type": "bool"
+          },
+          "log_retention_days_access": {
+            "computed": true,
+            "description": "Retention in days for the access audit log. `0` disables retention. Requires an active enterprise subscription on Pangolin Cloud.",
+            "description_kind": "plain",
+            "optional": true,
+            "type": "number"
+          },
+          "log_retention_days_action": {
+            "computed": true,
+            "description": "Retention in days for the action audit log. `0` disables retention. Requires an active enterprise subscription on Pangolin Cloud.",
+            "description_kind": "plain",
+            "optional": true,
+            "type": "number"
+          },
+          "log_retention_days_connection": {
+            "computed": true,
+            "description": "Retention in days for the connection audit log. `0` disables retention. Requires an active enterprise subscription on Pangolin Cloud.",
+            "description_kind": "plain",
+            "optional": true,
+            "type": "number"
+          },
+          "log_retention_days_request": {
+            "computed": true,
+            "description": "Retention in days for the request audit log (proxy traffic). `0` disables retention.",
+            "description_kind": "plain",
+            "optional": true,
+            "type": "number"
+          },
+          "max_session_length_hours": {
+            "computed": true,
+            "description": "Maximum session length in hours before users must re-authenticate. Unset means no enforced cap (server default).",
+            "description_kind": "plain",
+            "optional": true,
+            "type": "number"
+          },
+          "name": {
+            "description": "The display name of the organization.",
+            "description_kind": "plain",
+            "required": true,
+            "type": "string"
+          },
+          "org_id": {
+            "description": "The organization ID.",
+            "description_kind": "plain",
+            "required": true,
+            "type": "string"
+          },
+          "password_expiry_days": {
+            "computed": true,
+            "description": "Force users to rotate their password after this many days. Unset means no enforced rotation.",
+            "description_kind": "plain",
+            "optional": true,
+            "type": "number"
+          },
+          "require_two_factor": {
+            "computed": true,
+            "description": "Force two-factor authentication for all members of the organization. Unset means inherit the server default.",
+            "description_kind": "plain",
+            "optional": true,
+            "type": "bool"
+          },
+          "ssh_ca_private_key": {
+            "computed": true,
+            "description": "Private key of the SSH certificate authority. Returned in clear by the API; stored in Terraform state. Treat the state as a secret accordingly.",
+            "description_kind": "plain",
+            "sensitive": true,
+            "type": "string"
+          },
+          "ssh_ca_public_key": {
+            "computed": true,
+            "description": "Public key of the SSH certificate authority used to sign user certificates for the Pangolin SSH bastion feature. Distribute to host `TrustedUserCAKeys` config.",
+            "description_kind": "plain",
+            "type": "string"
+          },
+          "subnet": {
+            "description": "The CIDR subnet allocated to the organization (e.g. `100.90.0.0/24`). Set at creation; not modifiable afterwards.",
+            "description_kind": "plain",
+            "required": true,
+            "type": "string"
+          },
+          "utility_subnet": {
+            "description": "The utility CIDR subnet allocated to the organization (e.g. `100.96.0.0/24`). Set at creation; not modifiable afterwards.",
+            "description_kind": "plain",
+            "required": true,
+            "type": "string"
+          }
+        },
+        "description": "Manages a Pangolin organization. Available on self-hosted (OSS / Enterprise) deployments and on Pangolin Cloud. Security policies (`require_two_factor`, `max_session_length_hours`, `password_expiry_days`) and log retention settings are returned by the API as nullable values; leaving them unset lets the server default apply.\n\n> **Note:** `ssh_ca_private_key` is returned in clear by the Pangolin API and stored in Terraform state. Treat the state file as a secret accordingly.",
+        "description_kind": "plain"
+      },
+      "version": 0
+    },
+    "pangolin_org_idp": {
+      "block": {
+        "attributes": {
+          "auth_url": {
+            "description": "The OIDC authorization URL.",
+            "description_kind": "plain",
+            "required": true,
+            "type": "string"
+          },
+          "auto_provision": {
+            "computed": true,
+            "description": "Whether to auto-provision users on first login. Defaults to `false`.",
+            "description_kind": "plain",
+            "optional": true,
+            "type": "bool"
+          },
+          "client_id": {
+            "description": "The OIDC client ID.",
+            "description_kind": "plain",
+            "required": true,
+            "type": "string"
+          },
+          "client_secret": {
+            "description": "The OIDC client secret.",
+            "description_kind": "plain",
+            "required": true,
+            "sensitive": true,
+            "type": "string"
+          },
+          "email_path": {
+            "computed": true,
+            "description": "The path in the ID token for the user email.",
+            "description_kind": "plain",
+            "optional": true,
+            "type": "string"
+          },
+          "id": {
+            "computed": true,
+            "description": "The numeric IDP ID.",
+            "description_kind": "plain",
+            "type": "number"
+          },
+          "identifier_path": {
+            "description": "The path in the ID token to use as the user identifier (e.g. `sub`).",
+            "description_kind": "plain",
+            "required": true,
+            "type": "string"
+          },
+          "name": {
+            "description": "The display name of the IDP.",
+            "description_kind": "plain",
+            "required": true,
+            "type": "string"
+          },
+          "name_path": {
+            "computed": true,
+            "description": "The path in the ID token for the user display name.",
+            "description_kind": "plain",
+            "optional": true,
+            "type": "string"
+          },
+          "org_id": {
+            "description": "The ID of the organization this IDP is bound to.",
+            "description_kind": "plain",
+            "required": true,
+            "type": "string"
+          },
+          "org_mapping": {
+            "computed": true,
+            "description": "Optional expression mapping a token claim to the org binding. Null when unset.",
+            "description_kind": "plain",
+            "optional": true,
+            "type": "string"
+          },
+          "redirect_url": {
+            "computed": true,
+            "description": "The OAuth callback URL to configure in your OIDC provider. Only returned on create - empty after import.",
+            "description_kind": "plain",
+            "type": "string"
+          },
+          "role_mapping": {
+            "computed": true,
+            "description": "Optional expression mapping a token claim to a Pangolin role for this org. Null when unset.",
+            "description_kind": "plain",
+            "optional": true,
+            "type": "string"
+          },
+          "scopes": {
+            "description": "Space-separated OIDC scopes (e.g. `openid email profile`).",
+            "description_kind": "plain",
+            "required": true,
+            "type": "string"
+          },
+          "tags": {
+            "computed": true,
+            "description": "Optional tags associated with the IDP.",
+            "description_kind": "plain",
+            "optional": true,
+            "type": "string"
+          },
+          "token_url": {
+            "description": "The OIDC token URL.",
+            "description_kind": "plain",
+            "required": true,
+            "type": "string"
+          },
+          "variant": {
+            "computed": true,
+            "description": "OIDC variant - refines `type = oidc` to a provider family. One of `oidc` (generic, default), `google`, `azure`.",
+            "description_kind": "plain",
+            "optional": true,
+            "type": "string"
+          }
+        },
+        "description": "Manages an OIDC Identity Provider scoped to a single Pangolin organization.\n\nThis is the single-resource equivalent of combining `pangolin_idp` (system-wide create) + `pangolin_idp_org` (bind to an org): the upstream `/org/{org}/idp/oidc` endpoint auto-binds the new IDP to the calling org at creation time, removing the need for a separate binding resource.\n\n> **Note:** `client_secret` cannot be recovered after import and must be set manually in config to avoid spurious diffs.",
+        "description_kind": "plain"
+      },
+      "version": 0
+    },
+    "pangolin_resource": {
+      "block": {
+        "attributes": {
+          "apply_rules": {
+            "computed": true,
+            "description": "Enable evaluation of access rules on this resource.",
+            "description_kind": "plain",
+            "optional": true,
+            "type": "bool"
+          },
+          "auth_daemon_mode": {
+            "computed": true,
+            "description": "Auth-daemon deployment mode for L4 resources. Typical values: `sidecar`, `remote`.",
+            "description_kind": "plain",
+            "optional": true,
+            "type": "string"
+          },
+          "auth_daemon_port": {
+            "computed": true,
+            "description": "TCP port the auth daemon listens on when `auth_daemon_mode` is set.",
+            "description_kind": "plain",
+            "optional": true,
+            "type": "number"
+          },
+          "block_access": {
+            "computed": true,
+            "description": "Block all access to the resource.",
+            "description_kind": "plain",
+            "optional": true,
+            "type": "bool"
+          },
+          "default_resource_policy_id": {
+            "computed": true,
+            "description": "ID of the auto-created default resource-policy backing this resource (1.19+). Read-only.",
+            "description_kind": "plain",
+            "type": "number"
+          },
+          "domain_id": {
+            "computed": true,
+            "description": "The domain ID to attach this resource to. Required when `mode = \"http\"`, leave unset for L4 modes.",
+            "description_kind": "plain",
+            "optional": true,
+            "type": "string"
+          },
+          "email_whitelist_enabled": {
+            "computed": true,
+            "description": "Enable the email whitelist on this resource.",
+            "description_kind": "plain",
+            "optional": true,
+            "type": "bool"
+          },
+          "enable_proxy": {
+            "computed": true,
+            "description": "Whether the upstream HTTP proxy layer (headers, path rewriting, buffering) is on. Read-only in the current provider: the server-side POST endpoint refuses this key with `Unrecognized key: \"enableProxy\"`. Configure it out-of-band and Terraform will surface the effective value.",
+            "description_kind": "plain",
+            "type": "bool"
+          },
+          "enabled": {
+            "computed": true,
+            "description": "Enable or disable the resource.",
+            "description_kind": "plain",
+            "optional": true,
+            "type": "bool"
+          },
+          "full_domain": {
+            "computed": true,
+            "description": "The full domain of the resource (computed). Empty for L4 modes.",
+            "description_kind": "plain",
+            "type": "string"
+          },
+          "headers": {
+            "description": "Static request headers injected on the upstream request - list of `{name, value}` objects. Leave unset to keep the server default (no injection). Cannot be marked Computed because the Go slice model type in the plugin framework does not carry an \"unknown\" sentinel.",
+            "description_kind": "plain",
+            "nested_type": {
+              "attributes": {
+                "name": {
+                  "description": "Header name.",
+                  "description_kind": "plain",
+                  "required": true,
+                  "type": "string"
+                },
+                "value": {
+                  "description": "Header value.",
+                  "description_kind": "plain",
+                  "required": true,
+                  "type": "string"
+                }
+              },
+              "nesting_mode": "list"
+            },
+            "optional": true
+          },
+          "health": {
+            "computed": true,
+            "description": "Server-reported aggregate health status (1.19+).",
+            "description_kind": "plain",
+            "type": "string"
+          },
+          "id": {
+            "computed": true,
+            "description": "The numeric ID of the resource.",
+            "description_kind": "plain",
+            "type": "number"
+          },
+          "maintenance_estimated_time": {
+            "computed": true,
+            "description": "Free-form estimated end-of-maintenance timestamp / duration (surfaced on the maintenance page).",
+            "description_kind": "plain",
+            "optional": true,
+            "type": "string"
+          },
+          "maintenance_message": {
+            "computed": true,
+            "description": "Maintenance page body message.",
+            "description_kind": "plain",
+            "optional": true,
+            "type": "string"
+          },
+          "maintenance_mode_enabled": {
+            "computed": true,
+            "description": "Serve a maintenance page (or reject the L4 connection) instead of proxying.",
+            "description_kind": "plain",
+            "optional": true,
+            "type": "bool"
+          },
+          "maintenance_mode_type": {
+            "computed": true,
+            "description": "Maintenance type - free-form label surfaced on the maintenance page.",
+            "description_kind": "plain",
+            "optional": true,
+            "type": "string"
+          },
+          "maintenance_title": {
+            "computed": true,
+            "description": "Maintenance page title.",
+            "description_kind": "plain",
+            "optional": true,
+            "type": "string"
+          },
+          "mode": {
+            "computed": true,
+            "description": "The resource mode. One of `http` (reverse proxy, default), `tcp` or `udp` (raw L4). Changing this attribute forces replacement.\n\n> **Note:** SSH / RDP / VNC bastion modes are configured by starting from `mode = \"tcp\"` and layering `pam_mode` / `auth_daemon_mode` / `auth_daemon_port`. The Pangolin server does **not** accept `\"ssh\"` / `\"rdp\"` / `\"vnc\"` as literal mode values yet (spec-ahead-of-server pattern in 1.19).",
+            "description_kind": "plain",
+            "optional": true,
+            "type": "string"
+          },
+          "name": {
+            "description": "The name of the resource.",
+            "description_kind": "plain",
+            "required": true,
+            "type": "string"
+          },
+          "nice_id": {
+            "computed": true,
+            "description": "The human-readable ID of the resource.",
+            "description_kind": "plain",
+            "type": "string"
+          },
+          "pam_mode": {
+            "computed": true,
+            "description": "PAM (Pluggable Authentication Module) mode for SSH resources. One of `passthrough` or `push`. Only meaningful for `mode = \"ssh\"`.",
+            "description_kind": "plain",
+            "optional": true,
+            "type": "string"
+          },
+          "post_auth_path": {
+            "computed": true,
+            "description": "Landing path after a successful login (e.g. `/dashboard`).",
+            "description_kind": "plain",
+            "optional": true,
+            "type": "string"
+          },
+          "protocol": {
+            "computed": true,
+            "deprecated": true,
+            "deprecation_message": "The protocol attribute is deprecated: Pangolin now selects the transport with mode. Remove protocol from your configuration and set mode = \"tcp\" or mode = \"udp\" for L4 resources.",
+            "description": "**Deprecated:** use `mode` instead. Legacy L4 protocol (tcp or udp) from the pre-1.19 API. For `mode = \"tcp\"` / `\"udp\"` the server follows `mode` and ignores this attribute; for `mode = \"http\"` it must stay `tcp`. Defaults to `tcp`. Will be removed in the next major version.",
+            "description_kind": "plain",
+            "optional": true,
+            "type": "string"
+          },
+          "proxy_port": {
+            "computed": true,
+            "description": "The proxy port that the Pangolin edge listens on for this L4 resource. Required for `ssh` / `rdp` / `vnc` / `tcp` / `udp` modes; ignored for `http`. Changing this attribute forces replacement.",
+            "description_kind": "plain",
+            "optional": true,
+            "type": "number"
+          },
+          "proxy_protocol": {
+            "computed": true,
+            "description": "Whether PROXY-protocol encapsulation is on for the upstream L4 socket. Read-only in the current provider - the server-side POST endpoint refuses this key.",
+            "description_kind": "plain",
+            "type": "bool"
+          },
+          "proxy_protocol_version": {
+            "computed": true,
+            "description": "PROXY-protocol version (1 or 2). Read-only in the current provider - the server-side POST endpoint refuses this key.",
+            "description_kind": "plain",
+            "type": "number"
+          },
+          "resource_guid": {
+            "computed": true,
+            "description": "Server-assigned globally unique identifier (1.19+).",
+            "description_kind": "plain",
+            "type": "string"
+          },
+          "resource_policy_id": {
+            "computed": true,
+            "description": "ID of the shared resource-policy this resource is attached to (1.19+). Read-only: the resource-policy CRUD endpoints require an API key scoped to resource policies and are not exposed via this provider.",
+            "description_kind": "plain",
+            "type": "number"
+          },
+          "set_host_header": {
+            "computed": true,
+            "description": "Override the upstream `Host` header. Only meaningful for `mode = \"http\"`. Set to null to keep the incoming host.",
+            "description_kind": "plain",
+            "optional": true,
+            "type": "string"
+          },
+          "skip_to_idp_id": {
+            "computed": true,
+            "description": "Bypass the Pangolin login page and jump straight to the given IdP.",
+            "description_kind": "plain",
+            "optional": true,
+            "type": "number"
+          },
+          "ssl": {
+            "computed": true,
+            "description": "Enable SSL towards the backend.",
+            "description_kind": "plain",
+            "optional": true,
+            "type": "bool"
+          },
+          "sso": {
+            "computed": true,
+            "description": "Enable Pangolin SSO authentication on this resource. Set to false to make the resource publicly accessible.",
+            "description_kind": "plain",
+            "optional": true,
+            "type": "bool"
+          },
+          "sticky_session": {
+            "computed": true,
+            "description": "Enable sticky sessions (persistent sessions) on this resource.",
+            "description_kind": "plain",
+            "optional": true,
+            "type": "bool"
+          },
+          "subdomain": {
+            "description": "The subdomain for the resource. Only used when `mode = \"http\"`; ignored for L4 modes. May be multi-label (`\"grafana.internal\"`) or a wildcard (`\"*\"` or `\"*.apps\"`). Set to null to use the base domain.",
+            "description_kind": "plain",
+            "optional": true,
+            "type": "string"
+          },
+          "tls_server_name": {
+            "computed": true,
+            "description": "TLS server name for the backend. Set to null to clear.",
+            "description_kind": "plain",
+            "optional": true,
+            "type": "string"
+          },
+          "wildcard": {
+            "computed": true,
+            "description": "Whether the resource matches a wildcard subdomain (1.19+).",
+            "description_kind": "plain",
+            "type": "bool"
+          }
+        },
+        "description": "Manages a Pangolin resource - the public-facing endpoint that Pangolin exposes. The `mode` attribute picks the transport: `http` (reverse-proxy the historical default), `tcp` or `udp` (raw L4). HTTP resources are addressed by `domain_id` + `subdomain`; L4 resources are addressed by `proxy_port` on the Pangolin edge.\n\n> **Note:** the 1.19+ attributes (`mode`, `pam_mode`, `auth_daemon_*`, `set_host_header`, `enable_proxy`, `headers`, `proxy_protocol*`, `maintenance_*`, `post_auth_path`, `skip_to_idp_id`, `resource_guid`, `health`, `resource_policy_id`, `default_resource_policy_id`) are only meaningful on Pangolin >= 1.19. On older servers they either fall back to the server default or stay absent from the wire (Optional+Computed keeps state consistent).\n\n> **Note:** SSH / RDP / VNC bastions are `mode = \"tcp\"` resources with `pam_mode` and `auth_daemon_*` set. The Pangolin server does not yet accept `ssh`/`rdp`/`vnc` as literal `mode` values.",
+        "description_kind": "plain"
+      },
+      "version": 0
+    },
+    "pangolin_resource_access_token": {
+      "block": {
+        "attributes": {
+          "created_at": {
+            "computed": true,
+            "description": "Creation timestamp (epoch milliseconds).",
+            "description_kind": "plain",
+            "type": "number"
+          },
+          "description": {
+            "computed": true,
+            "description": "Optional description.",
+            "description_kind": "plain",
+            "optional": true,
+            "type": "string"
+          },
+          "expires_at": {
+            "computed": true,
+            "description": "Expiration timestamp (epoch milliseconds). Null when the token does not expire.",
+            "description_kind": "plain",
+            "type": "number"
+          },
+          "id": {
+            "computed": true,
+            "description": "The access token ID (returned by the API).",
+            "description_kind": "plain",
+            "type": "string"
+          },
+          "resource_id": {
+            "description": "The ID of the HTTP resource this token authorizes access to.",
+            "description_kind": "plain",
+            "required": true,
+            "type": "number"
+          },
+          "session_length": {
+            "computed": true,
+            "description": "Session lifetime in milliseconds, as returned by the API.",
+            "description_kind": "plain",
+            "type": "number"
+          },
+          "title": {
+            "computed": true,
+            "description": "Optional human-readable title.",
+            "description_kind": "plain",
+            "optional": true,
+            "type": "string"
+          },
+          "token": {
+            "computed": true,
+            "description": "The bearer access token. Only available at creation time; empty after import. Treat as a credential.",
+            "description_kind": "plain",
+            "sensitive": true,
+            "type": "string"
+          },
+          "token_hash": {
+            "computed": true,
+            "description": "SHA-256 hash of the bearer token, exposed by the list endpoints. Not populated on the freshly-created resource; surfaced on subsequent reads.",
+            "description_kind": "plain",
+            "type": "string"
+          },
+          "valid_for_seconds": {
+            "description": "Lifetime in seconds. When omitted, the API defaults to roughly 30 days (`session_length = 2592000000` ms) and `expires_at` is null (token never expires).",
+            "description_kind": "plain",
+            "optional": true,
+            "type": "number"
+          }
+        },
+        "description": "Manages a bearer access token bound to a Pangolin HTTP resource.\n\n> **Note:** the `token` (bearer secret) is only returned by the API at creation time. After `terraform import`, the `token` attribute is empty by design - the upstream only exposes a `tokenHash` afterwards. Rotate by destroying and recreating the resource.\n\nEvery meaningful attribute is `RequiresReplace`: the Pangolin API does not expose an endpoint to update title / description / lifetime in-place.",
+        "description_kind": "plain"
+      },
+      "version": 0
+    },
+    "pangolin_resource_header_auth": {
+      "block": {
+        "attributes": {
+          "extended_compatibility": {
+            "computed": true,
+            "description": "Whether to enable extended compatibility mode. Defaults to `false`.",
+            "description_kind": "plain",
+            "optional": true,
+            "type": "bool"
+          },
+          "password": {
+            "description": "The password for header authentication.",
+            "description_kind": "plain",
+            "required": true,
+            "sensitive": true,
+            "type": "string"
+          },
+          "resource_id": {
+            "description": "The ID of the resource to protect with header authentication.",
+            "description_kind": "plain",
+            "required": true,
+            "type": "number"
+          },
+          "user": {
+            "description": "The username for header authentication.",
+            "description_kind": "plain",
+            "required": true,
+            "type": "string"
+          }
+        },
+        "description": "Sets header-based authentication for a Pangolin HTTP resource. Pangolin injects an `Authorization` header into proxied requests. Destroying this resource removes the header authentication.\n\n> **Note:** Credentials cannot be read back from the Pangolin API. After import, you must set `password` and `user` manually to avoid drift detection issues.",
+        "description_kind": "plain"
+      },
+      "version": 0
+    },
+    "pangolin_resource_password": {
+      "block": {
+        "attributes": {
+          "password": {
+            "description": "The password required to access the resource.",
+            "description_kind": "plain",
+            "required": true,
+            "sensitive": true,
+            "type": "string"
+          },
+          "resource_id": {
+            "description": "The ID of the resource to protect with a password.",
+            "description_kind": "plain",
+            "required": true,
+            "type": "number"
+          }
+        },
+        "description": "Sets a password for accessing a Pangolin HTTP resource. Destroying this resource removes the password protection.\n\n> **Note:** The password value cannot be read back from the Pangolin API. After import, you must set the `password` attribute manually to avoid drift detection issues.",
+        "description_kind": "plain"
+      },
+      "version": 0
+    },
+    "pangolin_resource_pincode": {
+      "block": {
+        "attributes": {
+          "pincode": {
+            "description": "The PIN code (numeric string, typically 6 digits) required to access the resource.",
+            "description_kind": "plain",
+            "required": true,
+            "sensitive": true,
+            "type": "string"
+          },
+          "resource_id": {
+            "description": "The ID of the resource to protect with a PIN code.",
+            "description_kind": "plain",
+            "required": true,
+            "type": "number"
+          }
+        },
+        "description": "Sets a PIN code for accessing a Pangolin HTTP resource. Destroying this resource removes the PIN code protection.\n\n> **Note:** The PIN code value cannot be read back from the Pangolin API. After import, you must set the `pincode` attribute manually to avoid drift detection issues.",
+        "description_kind": "plain"
+      },
+      "version": 0
+    },
+    "pangolin_resource_role": {
+      "block": {
+        "attributes": {
+          "resource_id": {
+            "description": "The ID of the HTTP resource.",
+            "description_kind": "plain",
+            "required": true,
+            "type": "number"
+          },
+          "role_id": {
+            "description": "The ID of the role to assign.",
+            "description_kind": "plain",
+            "required": true,
+            "type": "number"
+          }
+        },
+        "description": "Assigns a role to a Pangolin HTTP resource.",
+        "description_kind": "plain"
+      },
+      "version": 0
+    },
+    "pangolin_resource_rule": {
+      "block": {
+        "attributes": {
+          "action": {
+            "description": "The rule action: `ACCEPT`, `DROP`, or `PASS`.",
+            "description_kind": "plain",
+            "required": true,
+            "type": "string"
+          },
+          "enabled": {
+            "computed": true,
+            "description": "Whether the rule is enabled. Defaults to `true`.",
+            "description_kind": "plain",
+            "optional": true,
+            "type": "bool"
+          },
+          "id": {
+            "computed": true,
+            "description": "The numeric rule ID.",
+            "description_kind": "plain",
+            "type": "number"
+          },
+          "match": {
+            "description": "The match type: `CIDR`, `IP`, `PATH`, `COUNTRY`, `COUNTRY_IS_NOT`, `REGION`, or `ASN`.",
+            "description_kind": "plain",
+            "required": true,
+            "type": "string"
+          },
+          "priority": {
+            "description": "The rule priority (lower number = higher priority).",
+            "description_kind": "plain",
+            "required": true,
+            "type": "number"
+          },
+          "resource_id": {
+            "description": "The ID of the resource this rule belongs to.",
+            "description_kind": "plain",
+            "required": true,
+            "type": "number"
+          },
+          "value": {
+            "description": "The value to match against (e.g. CIDR range, IP address, path prefix, country code, ASN).",
+            "description_kind": "plain",
+            "required": true,
+            "type": "string"
+          }
+        },
+        "description": "Manages an access control rule for a Pangolin HTTP resource. Rules are evaluated in priority order and control which requests are accepted, dropped, or passed through.",
+        "description_kind": "plain"
+      },
+      "version": 0
+    },
+    "pangolin_resource_user": {
+      "block": {
+        "attributes": {
+          "resource_id": {
+            "description": "The ID of the HTTP resource.",
+            "description_kind": "plain",
+            "required": true,
+            "type": "number"
+          },
+          "user_id": {
+            "description": "The ID of the user to assign.",
+            "description_kind": "plain",
+            "required": true,
+            "type": "string"
+          }
+        },
+        "description": "Assigns a user to a Pangolin HTTP resource.",
+        "description_kind": "plain"
+      },
+      "version": 0
+    },
+    "pangolin_resource_whitelist": {
+      "block": {
+        "attributes": {
+          "email": {
+            "description": "The email address to whitelist.",
+            "description_kind": "plain",
+            "required": true,
+            "type": "string"
+          },
+          "resource_id": {
+            "description": "The ID of the HTTP resource.",
+            "description_kind": "plain",
+            "required": true,
+            "type": "number"
+          }
+        },
+        "description": "Adds an email address to the whitelist of a Pangolin HTTP resource.",
+        "description_kind": "plain"
+      },
+      "version": 0
+    },
+    "pangolin_role": {
+      "block": {
+        "attributes": {
+          "allow_ssh": {
+            "computed": true,
+            "description": "Whether members of this role may open SSH sessions through the Pangolin bastion.",
+            "description_kind": "plain",
+            "optional": true,
+            "type": "bool"
+          },
+          "description": {
+            "computed": true,
+            "description": "The description of the role.",
+            "description_kind": "plain",
+            "optional": true,
+            "type": "string"
+          },
+          "id": {
+            "computed": true,
+            "description": "The numeric ID of the role.",
+            "description_kind": "plain",
+            "type": "number"
+          },
+          "is_admin": {
+            "computed": true,
+            "description": "Whether this is the built-in admin role of the organization. Admin roles cannot be deleted.",
+            "description_kind": "plain",
+            "type": "bool"
+          },
+          "name": {
+            "description": "The name of the role.",
+            "description_kind": "plain",
+            "required": true,
+            "type": "string"
+          },
+          "org_name": {
+            "computed": true,
+            "description": "Display name of the organization the role belongs to.",
+            "description_kind": "plain",
+            "type": "string"
+          },
+          "require_device_approval": {
+            "computed": true,
+            "description": "Require an administrator to approve each new device before its user can use this role.",
+            "description_kind": "plain",
+            "optional": true,
+            "type": "bool"
+          },
+          "ssh_create_home_dir": {
+            "computed": true,
+            "description": "Whether to create the user's home directory on the host when they first log in.",
+            "description_kind": "plain",
+            "optional": true,
+            "type": "bool"
+          },
+          "ssh_sudo_commands": {
+            "computed": true,
+            "description": "List of sudo command patterns allowed when `ssh_sudo_mode = \"restricted\"`. Ignored otherwise.",
+            "description_kind": "plain",
+            "optional": true,
+            "type": [
+              "list",
+              "string"
+            ]
+          },
+          "ssh_sudo_mode": {
+            "computed": true,
+            "description": "How sudo is gated for SSH sessions opened by members of this role. `none` disables sudo, `full` allows any command, `restricted` allows only `ssh_sudo_commands`.",
+            "description_kind": "plain",
+            "optional": true,
+            "type": "string"
+          },
+          "ssh_unix_groups": {
+            "computed": true,
+            "description": "Unix groups added to the user account on the host when they log in via SSH.",
+            "description_kind": "plain",
+            "optional": true,
+            "type": [
+              "list",
+              "string"
+            ]
+          }
+        },
+        "description": "Manages a Pangolin role. Roles carry both standard RBAC fields (`name`, `description`) and the SSH bastion configuration: whether members of this role may open SSH sessions through Pangolin, how sudo is gated, which Unix groups to grant on the target host, and whether to auto-create a home directory.",
+        "description_kind": "plain"
+      },
+      "version": 0
+    },
+    "pangolin_role_user": {
+      "block": {
+        "attributes": {
+          "role_id": {
+            "description": "The ID of the role.",
+            "description_kind": "plain",
+            "required": true,
+            "type": "string"
+          },
+          "user_id": {
+            "description": "The ID of the user to assign.",
+            "description_kind": "plain",
+            "required": true,
+            "type": "string"
+          }
+        },
+        "description": "Assigns a user to a Pangolin organization role.",
+        "description_kind": "plain"
+      },
+      "version": 0
+    },
+    "pangolin_site": {
+      "block": {
+        "attributes": {
+          "address": {
+            "computed": true,
+            "description": "The WireGuard address of the site.",
+            "description_kind": "plain",
+            "type": "string"
+          },
+          "docker_socket_enabled": {
+            "computed": true,
+            "description": "Enable Docker socket access on this site. Defaults to `true` to match the Pangolin API default.",
+            "description_kind": "plain",
+            "optional": true,
+            "type": "bool"
+          },
+          "id": {
+            "computed": true,
+            "description": "The numeric ID of the site.",
+            "description_kind": "plain",
+            "type": "number"
+          },
+          "name": {
+            "description": "The name of the site.",
+            "description_kind": "plain",
+            "required": true,
+            "type": "string"
+          },
+          "newt_id": {
+            "computed": true,
+            "description": "The Newt client ID of this site. Leave unset to let Pangolin generate one. Set at creation time; changing it replaces the site.",
+            "description_kind": "plain",
+            "optional": true,
+            "type": "string"
+          },
+          "newt_secret": {
+            "computed": true,
+            "description": "The Newt client secret of this site. Leave unset to let Pangolin generate one. Set at creation time and not retrievable from the API afterwards; changing it replaces the site. Not available after `terraform import`; leave unset after importing unless replacing the site.",
+            "description_kind": "plain",
+            "optional": true,
+            "sensitive": true,
+            "type": "string"
+          },
+          "nice_id": {
+            "computed": true,
+            "description": "The human-readable ID of the site, unique in the organization. Leave unset to let Pangolin generate one.",
+            "description_kind": "plain",
+            "optional": true,
+            "type": "string"
+          },
+          "online": {
+            "computed": true,
+            "description": "Whether the site is online.",
+            "description_kind": "plain",
+            "type": "bool"
+          },
+          "type": {
+            "computed": true,
+            "description": "The type of the site (e.g. 'newt').",
+            "description_kind": "plain",
+            "type": "string"
+          }
+        },
+        "description": "Manages a Pangolin site (tunnel connector).",
+        "description_kind": "plain"
+      },
+      "version": 0
+    },
+    "pangolin_site_resource": {
+      "block": {
+        "attributes": {
+          "alias": {
+            "computed": true,
+            "description": "The internal DNS alias (e.g. `myservice.internal`). Required for `cidr` / `host` modes; ignored / null for `http` mode.",
+            "description_kind": "plain",
+            "optional": true,
+            "type": "string"
+          },
+          "alias_address": {
+            "computed": true,
+            "description": "The resolved alias address, when applicable. Null otherwise.",
+            "description_kind": "plain",
+            "type": "string"
+          },
+          "auth_daemon_mode": {
+            "computed": true,
+            "description": "Auth daemon mode: 'site' or 'remote'. Defaults to 'site'.",
+            "description_kind": "plain",
+            "optional": true,
+            "type": "string"
+          },
+          "auth_daemon_port": {
+            "computed": true,
+            "description": "The auth daemon port (computed by the API).",
+            "description_kind": "plain",
+            "type": "number"
+          },
+          "default_network_id": {
+            "computed": true,
+            "description": "The default network ID, when set by the org configuration. Null when unset.",
+            "description_kind": "plain",
+            "type": "number"
+          },
+          "destination": {
+            "description": "The destination: hostname (`host` mode), CIDR (`cidr` mode), or backend IP / hostname (`http` mode).",
+            "description_kind": "plain",
+            "required": true,
+            "type": "string"
+          },
+          "destination_port": {
+            "computed": true,
+            "description": "Backend destination port. Required for `mode = http`; ignored for `cidr` / `host`.",
+            "description_kind": "plain",
+            "optional": true,
+            "type": "number"
+          },
+          "disable_icmp": {
+            "computed": true,
+            "description": "Whether to disable ICMP. The server defaults to `false` for `cidr` / `host` modes and `true` for `mode = http`; leaving this unset lets the server pick.",
+            "description_kind": "plain",
+            "optional": true,
+            "type": "bool"
+          },
+          "domain_id": {
+            "computed": true,
+            "description": "ID of the parent domain (use the `pangolin_domains` data source to discover). Required for `mode = http`; ignored for `cidr` / `host`.",
+            "description_kind": "plain",
+            "optional": true,
+            "type": "string"
+          },
+          "enabled": {
+            "computed": true,
+            "description": "Whether the resource is enabled. Read-only here; the API returns `true` on creation. Use a future toggle endpoint to disable.",
+            "description_kind": "plain",
+            "type": "bool"
+          },
+          "full_domain": {
+            "computed": true,
+            "description": "The full FQDN of the resource. Null otherwise.",
+            "description_kind": "plain",
+            "type": "string"
+          },
+          "id": {
+            "computed": true,
+            "description": "The numeric ID of the site resource.",
+            "description_kind": "plain",
+            "type": "number"
+          },
+          "mode": {
+            "description": "The mode: `host`, `cidr`, or `http`.\n\n`cidr` / `host` modes are L4 tunnels: the resource requires `alias` and uses `tcp_port_range` / `udp_port_range` for traffic shaping.\n\n`http` mode is an L7 HTTP proxy: the resource requires `domain_id`, `subdomain`, `scheme` (`http` / `https`) and `destination_port`. The server auto-assigns `tcp_port_range = \"443,80\"`, sets `disable_icmp = true`, and leaves `alias` null.",
+            "description_kind": "plain",
+            "required": true,
+            "type": "string"
+          },
+          "name": {
+            "description": "The name of the private resource.",
+            "description_kind": "plain",
+            "required": true,
+            "type": "string"
+          },
+          "network_id": {
+            "computed": true,
+            "description": "The numeric network ID the resource is bound to.",
+            "description_kind": "plain",
+            "type": "number"
+          },
+          "nice_id": {
+            "computed": true,
+            "description": "The human-readable ID.",
+            "description_kind": "plain",
+            "type": "string"
+          },
+          "pam_mode": {
+            "computed": true,
+            "description": "PAM (Pluggable Authentication Module) mode for SSH-backed site resources. One of `passthrough` or `push`. 1.19+ only - pre-1.19 servers leave this null.",
+            "description_kind": "plain",
+            "optional": true,
+            "type": "string"
+          },
+          "proxy_port": {
+            "computed": true,
+            "description": "The proxy-facing port (server-assigned, read-only). The Pangolin API does NOT accept this as a create input - passing it returns `Validation error: Unrecognized key: \"proxyPort\"`.",
+            "description_kind": "plain",
+            "type": "number"
+          },
+          "scheme": {
+            "computed": true,
+            "description": "Protocol scheme of the upstream backend. Required for `mode = http`; ignored for `cidr` / `host`. One of `http`, `https`.",
+            "description_kind": "plain",
+            "optional": true,
+            "type": "string"
+          },
+          "site_id": {
+            "description": "The site ID this resource belongs to.",
+            "description_kind": "plain",
+            "required": true,
+            "type": "number"
+          },
+          "ssl": {
+            "computed": true,
+            "description": "Whether the site serves this resource over HTTPS, with a certificate from Pangolin. Only valid for `mode = http`. Leave unset to let the server pick (currently defaults to `false`).",
+            "description_kind": "plain",
+            "optional": true,
+            "type": "bool"
+          },
+          "subdomain": {
+            "computed": true,
+            "description": "Subdomain to host the proxy at - combined with `domain_id` to produce `full_domain`. Required for `mode = http`; ignored for `cidr` / `host`.",
+            "description_kind": "plain",
+            "optional": true,
+            "type": "string"
+          },
+          "tcp_port_range": {
+            "computed": true,
+            "description": "TCP port range string. `*` for all, `` for none, or specific ports/ranges (e.g. `80,443,8080-8090`). For `mode = http` the server auto-assigns `\"443,80\"` and ignores any value set here.",
+            "description_kind": "plain",
+            "optional": true,
+            "type": "string"
+          },
+          "udp_port_range": {
+            "computed": true,
+            "description": "UDP port range string. '*' for all, '' for none, or specific ports/ranges.",
+            "description_kind": "plain",
+            "optional": true,
+            "type": "string"
+          }
+        },
+        "description": "Manages a Pangolin private site resource (VPN-accessible endpoint).",
+        "description_kind": "plain"
+      },
+      "version": 0
+    },
+    "pangolin_site_resource_client": {
+      "block": {
+        "attributes": {
+          "client_id": {
+            "description": "The ID of the OLM client to assign.",
+            "description_kind": "plain",
+            "required": true,
+            "type": "number"
+          },
+          "site_resource_id": {
+            "description": "The ID of the private site resource.",
+            "description_kind": "plain",
+            "required": true,
+            "type": "number"
+          }
+        },
+        "description": "Assigns an OLM client to a Pangolin private site resource.",
+        "description_kind": "plain"
+      },
+      "version": 0
+    },
+    "pangolin_site_resource_role": {
+      "block": {
+        "attributes": {
+          "role_id": {
+            "description": "The ID of the role to assign.",
+            "description_kind": "plain",
+            "required": true,
+            "type": "number"
+          },
+          "site_resource_id": {
+            "description": "The ID of the private site resource.",
+            "description_kind": "plain",
+            "required": true,
+            "type": "number"
+          }
+        },
+        "description": "Assigns a role to a Pangolin private site resource.",
+        "description_kind": "plain"
+      },
+      "version": 0
+    },
+    "pangolin_site_resource_user": {
+      "block": {
+        "attributes": {
+          "site_resource_id": {
+            "description": "The ID of the private site resource.",
+            "description_kind": "plain",
+            "required": true,
+            "type": "number"
+          },
+          "user_id": {
+            "description": "The ID of the user to assign.",
+            "description_kind": "plain",
+            "required": true,
+            "type": "string"
+          }
+        },
+        "description": "Assigns a user to a Pangolin private site resource.",
+        "description_kind": "plain"
+      },
+      "version": 0
+    },
+    "pangolin_target": {
+      "block": {
+        "attributes": {
+          "enabled": {
+            "computed": true,
+            "description": "Enable or disable this target. Defaults to `true`.",
+            "description_kind": "plain",
+            "optional": true,
+            "type": "bool"
+          },
+          "hc_enabled": {
+            "computed": true,
+            "description": "Whether to enable active health-check probing for this target.",
+            "description_kind": "plain",
+            "optional": true,
+            "type": "bool"
+          },
+          "hc_follow_redirects": {
+            "computed": true,
+            "description": "Whether the probe follows HTTP redirects.",
+            "description_kind": "plain",
+            "optional": true,
+            "type": "bool"
+          },
+          "hc_headers": {
+            "description": "Request headers to set on the probe - list of `{name, value}` objects. Leave unset (or `[]`) to keep the server default (no probe headers). Cannot be marked Computed because the Go slice model type in the plugin framework does not carry an \"unknown\" sentinel.",
+            "description_kind": "plain",
+            "nested_type": {
+              "attributes": {
+                "name": {
+                  "description": "Header name.",
+                  "description_kind": "plain",
+                  "required": true,
+                  "type": "string"
+                },
+                "value": {
+                  "description": "Header value.",
+                  "description_kind": "plain",
+                  "required": true,
+                  "type": "string"
+                }
+              },
+              "nesting_mode": "list"
+            },
+            "optional": true
+          },
+          "hc_health": {
+            "computed": true,
+            "description": "Current health summary as reported by Pangolin (`unknown`, `healthy`, `unhealthy`).",
+            "description_kind": "plain",
+            "type": "string"
+          },
+          "hc_healthy_threshold": {
+            "computed": true,
+            "description": "Consecutive successful probes required to mark the target healthy.",
+            "description_kind": "plain",
+            "optional": true,
+            "type": "number"
+          },
+          "hc_hostname": {
+            "computed": true,
+            "description": "`Host` header value used by the probe.",
+            "description_kind": "plain",
+            "optional": true,
+            "type": "string"
+          },
+          "hc_interval": {
+            "computed": true,
+            "description": "Probe interval in seconds while the target is healthy.",
+            "description_kind": "plain",
+            "optional": true,
+            "type": "number"
+          },
+          "hc_method": {
+            "computed": true,
+            "description": "HTTP method used by the probe (e.g. `GET`, `HEAD`).",
+            "description_kind": "plain",
+            "optional": true,
+            "type": "string"
+          },
+          "hc_mode": {
+            "computed": true,
+            "description": "Health-check mode (e.g. `http`, `tcp`).",
+            "description_kind": "plain",
+            "optional": true,
+            "type": "string"
+          },
+          "hc_path": {
+            "computed": true,
+            "description": "URL path the probe requests (e.g. `/health`).",
+            "description_kind": "plain",
+            "optional": true,
+            "type": "string"
+          },
+          "hc_port": {
+            "computed": true,
+            "description": "Port used by the probe. Defaults to the target port when unset.",
+            "description_kind": "plain",
+            "optional": true,
+            "type": "number"
+          },
+          "hc_scheme": {
+            "computed": true,
+            "description": "Scheme used by the probe (`http` or `https`).",
+            "description_kind": "plain",
+            "optional": true,
+            "type": "string"
+          },
+          "hc_status": {
+            "computed": true,
+            "description": "Expected HTTP status code from the probe (e.g. `200`).",
+            "description_kind": "plain",
+            "optional": true,
+            "type": "number"
+          },
+          "hc_timeout": {
+            "computed": true,
+            "description": "Probe timeout in seconds.",
+            "description_kind": "plain",
+            "optional": true,
+            "type": "number"
+          },
+          "hc_tls_server_name": {
+            "computed": true,
+            "description": "TLS SNI used when probing over HTTPS.",
+            "description_kind": "plain",
+            "optional": true,
+            "type": "string"
+          },
+          "hc_unhealthy_interval": {
+            "computed": true,
+            "description": "Probe interval in seconds while the target is unhealthy (typically shorter).",
+            "description_kind": "plain",
+            "optional": true,
+            "type": "number"
+          },
+          "hc_unhealthy_threshold": {
+            "computed": true,
+            "description": "Consecutive failed probes required to mark the target unhealthy.",
+            "description_kind": "plain",
+            "optional": true,
+            "type": "number"
+          },
+          "id": {
+            "computed": true,
+            "description": "The numeric ID of the target.",
+            "description_kind": "plain",
+            "type": "number"
+          },
+          "ip": {
+            "description": "The IP address or hostname of the target (e.g. `localhost`, `10.0.0.1`).",
+            "description_kind": "plain",
+            "required": true,
+            "type": "string"
+          },
+          "method": {
+            "computed": true,
+            "description": "Scheme used to reach the target (`http` or `https`). Defaults to `http`.",
+            "description_kind": "plain",
+            "optional": true,
+            "type": "string"
+          },
+          "path": {
+            "computed": true,
+            "description": "URL path prefix routed to this target. Combined with `path_match_type`.",
+            "description_kind": "plain",
+            "optional": true,
+            "type": "string"
+          },
+          "path_match_type": {
+            "computed": true,
+            "description": "How `path` is matched (e.g. `prefix`, `exact`, `regex`).",
+            "description_kind": "plain",
+            "optional": true,
+            "type": "string"
+          },
+          "port": {
+            "description": "The port of the target.",
+            "description_kind": "plain",
+            "required": true,
+            "type": "number"
+          },
+          "priority": {
+            "computed": true,
+            "description": "Routing priority - lower numbers win when multiple targets match.",
+            "description_kind": "plain",
+            "optional": true,
+            "type": "number"
+          },
+          "resource_id": {
+            "description": "The ID of the HTTP resource this target belongs to.",
+            "description_kind": "plain",
+            "required": true,
+            "type": "number"
+          },
+          "rewrite_path": {
+            "computed": true,
+            "description": "Path the request is rewritten to before being forwarded.",
+            "description_kind": "plain",
+            "optional": true,
+            "type": "string"
+          },
+          "rewrite_path_type": {
+            "computed": true,
+            "description": "Rewrite mode.",
+            "description_kind": "plain",
+            "optional": true,
+            "type": "string"
+          },
+          "site_id": {
+            "description": "The ID of the site that serves this target.",
+            "description_kind": "plain",
+            "required": true,
+            "type": "number"
+          }
+        },
+        "description": "Manages a Pangolin target (backend endpoint for an HTTP resource). Exposes the full health-check (`hc_*`) and request-routing (`path`, `rewrite_path`, `priority`) configuration accepted by the Pangolin API.\n\n> **Note:** `hc_*` fields are sent only when set. Leaving one unset means the server default applies. `hc_headers` is a list of `{name, value}` objects sent as the typed probe header set.",
+        "description_kind": "plain"
+      },
+      "version": 0
+    },
+    "pangolin_user": {
+      "block": {
+        "attributes": {
+          "auto_provisioned": {
+            "computed": true,
+            "description": "Whether the user was auto-provisioned.",
+            "description_kind": "plain",
+            "optional": true,
+            "type": "bool"
+          },
+          "email": {
+            "computed": true,
+            "description": "The user email address.",
+            "description_kind": "plain",
+            "optional": true,
+            "type": "string"
+          },
+          "id": {
+            "computed": true,
+            "description": "The user ID.",
+            "description_kind": "plain",
+            "type": "string"
+          },
+          "name": {
+            "computed": true,
+            "description": "The display name of the user.",
+            "description_kind": "plain",
+            "optional": true,
+            "type": "string"
+          },
+          "role_id": {
+            "description": "The role ID to assign to the user.",
+            "description_kind": "plain",
+            "required": true,
+            "type": "number"
+          },
+          "type": {
+            "computed": true,
+            "description": "The user type: 'oidc' or 'internal'. Defaults to 'oidc'.",
+            "description_kind": "plain",
+            "optional": true,
+            "type": "string"
+          },
+          "username": {
+            "description": "The username.",
+            "description_kind": "plain",
+            "required": true,
+            "type": "string"
+          }
+        },
+        "description": "Manages a user within a Pangolin organization. Typically used for OIDC-provisioned users.",
+        "description_kind": "plain"
+      },
+      "version": 0
+    },
+    "pangolin_user_role": {
+      "block": {
+        "attributes": {
+          "role_id": {
+            "description": "The numeric ID of the role to bind.",
+            "description_kind": "plain",
+            "required": true,
+            "type": "number"
+          },
+          "user_id": {
+            "description": "The Pangolin user ID (UUID-like string).",
+            "description_kind": "plain",
+            "required": true,
+            "type": "string"
+          }
+        },
+        "description": "Binds an additional role to a user (cumulative). Unlike `pangolin_role_user`, which assigns a single role to a user and strips other bindings, this resource adds one more role on top of any existing bindings. Use it when a user must hold multiple roles simultaneously.\n\n> **Note:** Both attributes are `RequiresReplace` - the binding is identified by its `(user_id, role_id)` pair, so any change creates a new binding and removes the old one.",
+        "description_kind": "plain"
+      },
+      "version": 0
+    }
+  },
+  "source": "stackopshq/pangolin",
+  "version": "1.7.1"
+}
