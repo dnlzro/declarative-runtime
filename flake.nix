@@ -58,13 +58,22 @@
 
       # A NixOS module cannot reach a flake input by path, so the schema library
       # a pairing derives its resource surface from is threaded in as a module
-      # argument. Wrapping the exported modules keeps that plumbing invisible to
-      # anyone importing them.
-      withSchemaLib = module: {
-        imports = [ module ];
-        _module.args = {
+      # argument. Keeping that argument in its own module with a fixed `key`
+      # lets the module system deduplicate it when a host imports more than one
+      # module from this flake (e.g. two per-service modules, or `default`
+      # alongside a per-service module).
+      schemaLibModule = {
+        key = "declarative-runtime#nix-tf-schema";
+        config._module.args = {
           inherit (inputs) nix-tf-schema;
         };
+      };
+
+      withSchemaLib = module: {
+        imports = [
+          schemaLibModule
+          module
+        ];
       };
 
       # `<svc>-provider-schema`: the normalized schema of the pinned provider,
@@ -288,6 +297,23 @@
         // optionsDocs pkgs
         // {
           formatting = inputs.self.formatter.${system}.check inputs.self;
+          # Regression check: a host importing more than one per-service module
+          # must evaluate without conflicting `_module.args.nix-tf-schema`
+          # definitions. Eval-only (no VM test), like the `example-*` checks.
+          per-service-modules =
+            (lib.nixosSystem {
+              inherit system;
+              modules = [
+                inputs.self.nixosModules.forgejo
+                inputs.self.nixosModules.postgresql
+                {
+                  boot.isContainer = true;
+                  system.stateVersion = "26.05";
+                  services.forgejo.runtime.enable = false;
+                  services.postgresql.runtime.enable = false;
+                }
+              ];
+            }).config.system.build.toplevel;
         }
       ) inputs.nixpkgs.legacyPackages;
 
